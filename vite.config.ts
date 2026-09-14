@@ -24,7 +24,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt', // Prompt user for updates
-      includeAssets: ['favicon.svg', 'icon.svg'],
+      includeAssets: ['favicon.svg', 'icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Hussayni',
         short_name: 'Hussayni',
@@ -37,16 +37,36 @@ export default defineConfig({
         start_url: './',
         icons: [
           {
-            src: 'icon.svg',
-            sizes: '512x512',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
+            src: 'icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any'
           },
           {
-            src: 'icon.svg',
-            sizes: '192x192',
-            type: 'image/svg+xml',
+            src: 'icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
             purpose: 'any'
+          },
+          {
+            src: 'icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
+          }
+        ],
+        screenshots: [
+          {
+            src: 'screenshot-wide.png',
+            sizes: '1280x800',
+            type: 'image/png',
+            form_factor: 'wide'
+          },
+          {
+            src: 'screenshot-narrow.png',
+            sizes: '412x915',
+            type: 'image/png',
+            form_factor: 'narrow'
           }
         ]
       },
@@ -83,7 +103,11 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version || '1.1.0'),
     __BUILD_DATE__: JSON.stringify(buildDate),
     __COMMIT_HASH__: JSON.stringify(commitHash),
-    __BUILD_ENV__: JSON.stringify(process.env.NODE_ENV || 'development')
+    __BUILD_ENV__: JSON.stringify(process.env.NODE_ENV || 'development'),
+    // RxDB's Google Drive replication plugin pulls in simple-peer (WebRTC signaling), which
+    // expects Node's `global`. Vite doesn't polyfill this for the browser, so replace every
+    // reference to it at build/dev time with `globalThis`, which does exist in browsers.
+    global: 'globalThis',
   },
   server: {
     port: 3000,

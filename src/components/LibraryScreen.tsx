@@ -22,11 +22,15 @@ type LibraryTab = 'saved' | 'unsaved' | 'deleted';
 
 const DAYS_UNTIL_PURGE = 30;
 
-const daysRemaining = (deletedAt: string): number => {
-  const elapsedMs = Date.now() - new Date(deletedAt).getTime();
+// Days remaining before auto-purge, counted from the given ISO timestamp - for Drafts this is
+// lastSaved (resets on every re-save), for Deleted it's deletedAt (never resets).
+const daysRemaining = (fromIso: string): number => {
+  const elapsedMs = Date.now() - new Date(fromIso).getTime();
   const elapsedDays = Math.floor(elapsedMs / (24 * 60 * 60 * 1000));
   return Math.max(0, DAYS_UNTIL_PURGE - elapsedDays);
 };
+
+const dayLabel = (days: number): string => `${days} day${days === 1 ? '' : 's'}`;
 
 export const LibraryScreen: React.FC<LibraryScreenProps> = ({
   savedPoems,
@@ -50,7 +54,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
   const emptyMessage = tab === 'saved'
     ? 'No poems saved to the Library yet.'
     : tab === 'unsaved'
-    ? 'No unsaved drafts.'
+    ? 'No drafts.'
     : 'No recently deleted poems.';
 
   return (
@@ -98,7 +102,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
             }`}
           >
             {t === 'saved' && `Saved (${savedPoems.length})`}
-            {t === 'unsaved' && `Unsaved (${unsavedPoems.length})`}
+            {t === 'unsaved' && `Drafts (${unsavedPoems.length})`}
             {t === 'deleted' && `Deleted (${deletedPoems.length})`}
           </button>
         ))}
@@ -129,12 +133,12 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
                     )}
                     {tab === 'unsaved' && (
                       <p className="text-[11px] text-slate-500">
-                        {new Date(doc.lastSaved).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                        Drafts will be auto-deleted in {dayLabel(daysRemaining(doc.lastSaved))}
                       </p>
                     )}
                     {tab === 'deleted' && (
                       <p className="text-[11px] text-slate-500">
-                        Auto-removes in {daysRemaining((doc as DeletedDocument).deletedAt)}d
+                        Permanently deleted in {dayLabel(daysRemaining((doc as DeletedDocument).deletedAt))}
                       </p>
                     )}
                   </div>

@@ -55,6 +55,10 @@ export interface UserPreferences {
   headerTheme?: 'dark' | 'light';
   showCompilationLog?: boolean;
   useArabicNumerals?: boolean;
+  lastBackupAt?: string | null;
+  backupReminderDays?: number;
+  backupReminderEnabled?: boolean;
+  errorLogEnabled?: boolean;
 }
 
 export interface RecentDocument {
@@ -94,5 +98,9 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   headerLineSpacing: 1.2,
   headerTheme: 'dark',
   showCompilationLog: true,
-  useArabicNumerals: false
+  useArabicNumerals: false,
+  lastBackupAt: null,
+  backupReminderDays: 5,
+  backupReminderEnabled: true,
+  errorLogEnabled: true
 };

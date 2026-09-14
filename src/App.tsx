@@ -27,9 +27,7 @@ import {
   Calendar,
   BookOpen,
   MoreVertical,
-  Type,
   Sun,
-  Moon,
   Image,
   X,
   UploadCloud,
@@ -43,6 +41,16 @@ import { triggerSystemPrint } from './utils/pdfExport';
 import { generateDocxBlob } from './utils/docxGenerator';
 import { exportAllHeaderImages } from './utils/imageExporter';
 import { usePwa } from './utils/usePwa';
+import { getDb, poemToRecentDocument, poemToDeletedDocument, PoemDoc } from './utils/db';
+import {
+  startCapturing as startCapturingErrors,
+  stopCapturing as stopCapturingErrors,
+  getErrors as getErrorLogEntries,
+  clearErrors as clearErrorLog,
+  subscribe as subscribeErrorLog,
+  ErrorLogEntry
+} from './utils/errorLog';
+import { isGoogleDriveConfigured, connect as connectGoogleDrive, disconnect as disconnectGoogleDrive } from './utils/googleDriveSync';
 import {
   ParsedPage,
   ValidationError,
@@ -104,23 +112,47 @@ export default function App() {
     return localStorage.getItem('hussayni_right_footer') || '';
   });
 
-  // Recent Documents List (Library "Unsaved" tab)
-  const [recentDocs, setRecentDocs] = useState<RecentDocument[]>(() => {
-    const saved = localStorage.getItem('hussayni_recent_docs');
-    return saved ? JSON.parse(saved) : [];
-  });
+// Recent Documents List (Library "Unsaved" tab) - backed by RxDB (src/utils/db.ts), populated
+  // reactively below rather than read synchronously from storage at init.
+  const [draftPoems, setDraftPoems] = useState<RecentDocument[]>([]);
 
-  // Explicitly saved poems (Library "Saved" tab)
-  const [savedPoems, setSavedPoems] = useState<RecentDocument[]>(() => {
-    const saved = localStorage.getItem('hussayni_saved_poems');
-    return saved ? JSON.parse(saved) : [];
-  });
+  // Explicitly saved poems (Library "Saved" tab) - backed by RxDB, same as above.
+  const [savedPoems, setSavedPoems] = useState<RecentDocument[]>([]);
 
-  // Recently Deleted bin (Library "Deleted" tab) - purged after 30 days, see effect below
-  const [deletedPoems, setDeletedPoems] = useState<DeletedDocument[]>(() => {
-    const saved = localStorage.getItem('hussayni_deleted_poems');
-    return saved ? JSON.parse(saved) : [];
-  });
+  // Recently Deleted bin (Library "Deleted" tab) - purged after 30 days, see effect below.
+  // Backed by RxDB, same as above.
+  const [deletedPoems, setDeletedPoems] = useState<DeletedDocument[]>([]);
+
+  // Subscribe to RxDB's reactive queries for each Library tab. Runs once on mount; RxDB itself
+  // handles cross-tab and cross-write updates, so these subscriptions stay live for the app's
+  // lifetime and don't need to be re-created on every save/delete/rename.
+  useEffect(() => {
+    let savedSub: { unsubscribe: () => void } | null = null;
+    let unsavedSub: { unsubscribe: () => void } | null = null;
+    let deletedSub: { unsubscribe: () => void } | null = null;
+
+    getDb().then(async (db) => {
+      if ('storage' in navigator && 'persist' in navigator.storage) {
+        navigator.storage.persist().catch(() => {});
+      }
+
+      savedSub = db.poems.find({ selector: { status: 'saved' } }).$.subscribe(docs => {
+        setSavedPoems(docs.map(d => poemToRecentDocument(d.toJSON())));
+      });
+      unsavedSub = db.poems.find({ selector: { status: 'unsaved' } }).$.subscribe(docs => {
+        setDraftPoems(docs.map(d => poemToRecentDocument(d.toJSON())));
+      });
+      deletedSub = db.poems.find({ selector: { status: 'deleted' } }).$.subscribe(docs => {
+        setDeletedPoems(docs.map(d => poemToDeletedDocument(d.toJSON())));
+      });
+    });
+
+    return () => {
+      savedSub?.unsubscribe();
+      unsavedSub?.unsubscribe();
+      deletedSub?.unsubscribe();
+    };
+  }, []);
 
   const [showLibrary, setShowLibrary] = useState<boolean>(false);
   const [previewDoc, setPreviewDoc] = useState<RecentDocument | null>(null);
@@ -129,6 +161,10 @@ export default function App() {
   const [showSaveToLibraryDialog, setShowSaveToLibraryDialog] = useState<boolean>(false);
   const [libraryIconGlow, setLibraryIconGlow] = useState<'none' | 'orange'>('none');
   const [renameTarget, setRenameTarget] = useState<{ doc: RecentDocument; list: 'saved' | 'unsaved' } | null>(null);
+
+  // Google Drive backup connection state (see src/utils/googleDriveSync.ts)
+  const [driveStatus, setDriveStatus] = useState<'disconnected' | 'connecting' | 'connected' | 'error'>('disconnected');
+  const [driveErrorMsg, setDriveErrorMsg] = useState<string>('');
 
   // User Preferences State
   const [preferences, setPreferences] = useState<UserPreferences>(() => {
@@ -254,6 +290,8 @@ export default function App() {
   const [showAbout, setShowAbout] = useState<boolean>(false);
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
   const [showHowToUse, setShowHowToUse] = useState<boolean>(false);
+  const [showErrorLog, setShowErrorLog] = useState<boolean>(false);
+  const [errorLogEntries, setErrorLogEntries] = useState<ErrorLogEntry[]>(() => getErrorLogEntries());
   const [showFileMenu, setShowFileMenu] = useState<boolean>(false);
   const [isLogCollapsed, setIsLogCollapsed] = useState<boolean>(() => {
     return typeof window !== 'undefined' && window.innerWidth < 1024;
@@ -266,6 +304,8 @@ export default function App() {
   const [showPrintToast, setShowPrintToast] = useState<boolean>(false);
   const [neverShowAgain, setNeverShowAgain] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
+  const toastQueueRef = useRef<string[]>([]);
+  const toastShowingRef = useRef<boolean>(false);
   const [isGeneratingDocx, setIsGeneratingDocx] = useState<boolean>(false);
 
   // Storage KB estimation
@@ -329,16 +369,28 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', handleOutsidePointer);
   }, [showFileMenu]);
 
-  // Purge Recently Deleted poems older than 30 days, once on load
+  // Purge Recently Deleted poems older than 30 days, once on load. This timer never resets -
+  // it's measured from the moment the poem was deleted (deletedAt), not touched again after.
   useEffect(() => {
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
     const now = Date.now();
-    setDeletedPoems(prev => {
-      const kept = prev.filter(d => now - new Date(d.deletedAt).getTime() < THIRTY_DAYS_MS);
-      if (kept.length !== prev.length) {
-        localStorage.setItem('hussayni_deleted_poems', JSON.stringify(kept));
-      }
-      return kept;
+    getDb().then(async (db) => {
+      const expired = await db.poems.find({ selector: { status: 'deleted' } }).exec();
+      const toRemove = expired.filter(d => now - new Date(d.deletedAt || d.updatedAt).getTime() >= THIRTY_DAYS_MS);
+      await Promise.all(toRemove.map(d => d.remove()));
+    });
+  }, []);
+
+  // Purge Drafts older than 30 days, once on load. Unlike the Deleted bin, this timer resets
+  // every time the draft is re-saved (lastSaved is bumped on every autosave), so an actively
+  // edited draft never expires - only one abandoned for a full 30 days is removed.
+  useEffect(() => {
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    getDb().then(async (db) => {
+      const drafts = await db.poems.find({ selector: { status: 'unsaved' } }).exec();
+      const toRemove = drafts.filter(d => now - new Date(d.lastSaved).getTime() >= THIRTY_DAYS_MS);
+      await Promise.all(toRemove.map(d => d.remove()));
     });
   }, []);
 
@@ -470,29 +522,50 @@ export default function App() {
     metaThemeColor.setAttribute('content', themeColor);
   }, [preferences.theme]);
 
+  // Start/stop the in-app error log (Settings) based on its preference toggle - lets any JS
+  // error, including one that fails silently on a device we can't remote-debug, be read
+  // directly on that device rather than requiring console access.
+  useEffect(() => {
+    if (preferences.errorLogEnabled !== false) {
+      startCapturingErrors();
+    } else {
+      stopCapturingErrors();
+    }
+  }, [preferences.errorLogEnabled]);
+
+  // Keep the Settings Error Log panel's list in sync with newly captured errors.
+  useEffect(() => {
+    return subscribeErrorLog(() => setErrorLogEntries(getErrorLogEntries()));
+  }, []);
+
   // Auto-backup to recent documents list on intervals or edits
   useEffect(() => {
     const timer = setTimeout(() => {
       // Avoid duplicate backups or empty backups
       if (!code.trim()) return;
 
-      setRecentDocs(prev => {
+      getDb().then(async (db) => {
+        const existing = await db.poems.find({ selector: { status: 'unsaved' } }).exec();
         // Remove existing backup of same docName if any
-        const filtered = prev.filter(d => d.name !== docName);
-        const updated: RecentDocument[] = [
-          {
-            id: `doc-${Date.now()}`,
-            name: docName,
-            markup: code,
-            leftFooter: leftFooterText,
-            rightFooter: rightFooterText,
-            lastSaved: new Date().toISOString()
-          },
-          ...filtered
-        ].slice(0, 10); // cap at 10 documents
+        const sameNameOld = existing.filter(d => d.name === docName);
+        const now = new Date().toISOString();
+        await db.poems.upsert({
+          id: `doc-${Date.now()}`,
+          name: docName,
+          markup: code,
+          leftFooter: leftFooterText,
+          rightFooter: rightFooterText,
+          lastSaved: now,
+          status: 'unsaved',
+          updatedAt: now,
+        });
+        await Promise.all(sameNameOld.map(d => d.remove()));
 
-        localStorage.setItem('hussayni_recent_docs', JSON.stringify(updated));
-        return updated;
+        // Cap at 10 documents - remove the oldest beyond that
+        const afterInsert = await db.poems.find({ selector: { status: 'unsaved' } }).exec();
+        const sorted = afterInsert.sort((a, b) => new Date(b.lastSaved).getTime() - new Date(a.lastSaved).getTime());
+        const excess = sorted.slice(10);
+        await Promise.all(excess.map(d => d.remove()));
       });
     }, 2000);
 
@@ -503,7 +576,7 @@ export default function App() {
   const handleOpenLibraryDocInEditor = (doc: RecentDocument) => {
     setConfirmConfig({
       title: "Open in Editor?",
-      message: `Your current unsaved work will be automatically saved to history.\nOpen "${doc.name}" in the editor?`,
+      message: `Your current unsaved work will be saved to Drafts.\nOpen "${doc.name}" in the editor?`,
       onConfirm: () => {
         setDocName(doc.name);
         setCode(doc.markup);
@@ -521,25 +594,22 @@ export default function App() {
   const handleDeleteLibraryDoc = (doc: RecentDocument, list: 'saved' | 'unsaved') => {
     setConfirmConfig({
       title: "Delete poem?",
-      message: `It stays there for 30 days before being permanently removed.\nMove "${doc.name}" to Recently Deleted?`,
+      message: `Deleted poems are cleared every 30 days.\nMove "${doc.name}" to Recently Deleted?`,
       onConfirm: () => {
-        if (list === 'saved') {
-          const filtered = savedPoems.filter(d => d.id !== doc.id);
-          setSavedPoems(filtered);
-          localStorage.setItem('hussayni_saved_poems', JSON.stringify(filtered));
-        } else {
-          const filtered = recentDocs.filter(d => d.id !== doc.id);
-          setRecentDocs(filtered);
-          localStorage.setItem('hussayni_recent_docs', JSON.stringify(filtered));
-        }
-
-        setDeletedPoems(prev => {
-          const updated: DeletedDocument[] = [
-            { ...doc, deletedAt: new Date().toISOString(), sourceList: list },
-            ...prev
-          ];
-          localStorage.setItem('hussayni_deleted_poems', JSON.stringify(updated));
-          return updated;
+        getDb().then(async (db) => {
+          const now = new Date().toISOString();
+          await db.poems.upsert({
+            id: doc.id,
+            name: doc.name,
+            markup: doc.markup,
+            lastSaved: doc.lastSaved,
+            leftFooter: doc.leftFooter,
+            rightFooter: doc.rightFooter,
+            status: 'deleted',
+            updatedAt: now,
+            deletedAt: now,
+            sourceList: list,
+          });
         });
 
         if (previewDoc?.id === doc.id) setPreviewDoc(null);
@@ -550,24 +620,17 @@ export default function App() {
 
   // Restore a poem from the Recently Deleted bin back to its original list
   const handleRestoreDeletedDoc = (doc: DeletedDocument) => {
-    const { deletedAt, sourceList, ...restored } = doc;
-    if (sourceList === 'saved') {
-      setSavedPoems(prev => {
-        const updated = [restored, ...prev];
-        localStorage.setItem('hussayni_saved_poems', JSON.stringify(updated));
-        return updated;
+    getDb().then(async (db) => {
+      await db.poems.upsert({
+        id: doc.id,
+        name: doc.name,
+        markup: doc.markup,
+        lastSaved: doc.lastSaved,
+        leftFooter: doc.leftFooter,
+        rightFooter: doc.rightFooter,
+        status: doc.sourceList,
+        updatedAt: new Date().toISOString(),
       });
-    } else {
-      setRecentDocs(prev => {
-        const updated = [restored, ...prev];
-        localStorage.setItem('hussayni_recent_docs', JSON.stringify(updated));
-        return updated;
-      });
-    }
-    setDeletedPoems(prev => {
-      const filtered = prev.filter(d => d.id !== doc.id);
-      localStorage.setItem('hussayni_deleted_poems', JSON.stringify(filtered));
-      return filtered;
     });
     triggerToast(`"${doc.name}" restored`);
   };
@@ -578,10 +641,9 @@ export default function App() {
       title: "Delete forever?",
       message: `This cannot be undone.\nPermanently delete "${doc.name}"?`,
       onConfirm: () => {
-        setDeletedPoems(prev => {
-          const filtered = prev.filter(d => d.id !== doc.id);
-          localStorage.setItem('hussayni_deleted_poems', JSON.stringify(filtered));
-          return filtered;
+        getDb().then(async (db) => {
+          const rxDoc = await db.poems.findOne(doc.id).exec();
+          await rxDoc?.remove();
         });
         triggerToast(`"${doc.name}" permanently deleted`);
       }
@@ -592,25 +654,17 @@ export default function App() {
   const handleRenamePoem = (newName: string, newPoet: string, newDate: string) => {
     if (!renameTarget) return;
     const { doc, list } = renameTarget;
-    const applyRename = (items: RecentDocument[]) =>
-      items.map(d => d.id === doc.id
-        ? { ...d, name: newName.trim() || d.name, rightFooter: newPoet, leftFooter: newDate }
-        : d
-      );
 
-    if (list === 'saved') {
-      setSavedPoems(prev => {
-        const updated = applyRename(prev);
-        localStorage.setItem('hussayni_saved_poems', JSON.stringify(updated));
-        return updated;
+    getDb().then(async (db) => {
+      const rxDoc = await db.poems.findOne(doc.id).exec();
+      if (!rxDoc) return;
+      await rxDoc.patch({
+        name: newName.trim() || doc.name,
+        rightFooter: newPoet,
+        leftFooter: newDate,
+        updatedAt: new Date().toISOString(),
       });
-    } else {
-      setRecentDocs(prev => {
-        const updated = applyRename(prev);
-        localStorage.setItem('hussayni_recent_docs', JSON.stringify(updated));
-        return updated;
-      });
-    }
+    });
     setRenameTarget(null);
     triggerToast(`"${newName.trim() || doc.name}" updated`);
   };
@@ -621,31 +675,31 @@ export default function App() {
   };
 
   // Persist the current draft into the Library's "Saved" tab (upsert by name).
-  // Validation (poem name / poet name / date) is handled by the Save to Library
-  // dialog itself - this just performs the save, used by both its "Save" (after
-  // validation passes) and "Save as Draft" (no validation) actions.
-  const saveCurrentDraftToLibrary = () => {
+  // Validation (poem name / poet name / date) is handled by the Save to Library dialog itself
+  // before calling this - status decides which Library tab the poem lands in: 'saved' for the
+  // "Save" button, 'unsaved' (Drafts) for "Save as Draft".
+  const saveCurrentDraftToLibrary = (status: 'saved' | 'unsaved' = 'saved') => {
     const name = (docName || '').trim() || 'Untitled';
 
-    setSavedPoems(prev => {
-      const existingIdx = prev.findIndex(p => p.name === name);
-      const entry: RecentDocument = {
-        id: existingIdx >= 0 ? prev[existingIdx].id : `saved-${Date.now()}`,
+    getDb().then(async (db) => {
+      const existing = await db.poems.findOne({ selector: { status, name } }).exec();
+      const now = new Date().toISOString();
+      await db.poems.upsert({
+        id: existing ? existing.id : `${status === 'saved' ? 'saved' : 'doc'}-${Date.now()}`,
         name,
         markup: code,
         leftFooter: leftFooterText,
         rightFooter: rightFooterText,
-        lastSaved: new Date().toISOString()
-      };
-      const updated = existingIdx >= 0
-        ? prev.map((p, i) => i === existingIdx ? entry : p)
-        : [entry, ...prev];
-
-      localStorage.setItem('hussayni_saved_poems', JSON.stringify(updated));
-      return updated;
+        lastSaved: now,
+        status,
+        updatedAt: now,
+      });
+    }).catch(err => {
+      console.error('Failed to save poem to Library:', err);
+      triggerToast('Failed to save - see console for details');
     });
     setShowSaveToLibraryDialog(false);
-    triggerToast(`"${name}" saved to Library`);
+    triggerToast(status === 'saved' ? `"${name}" saved to Library` : `"${name}" saved to Drafts`);
     // Stays lit until the app icon is actually pressed (handleOpenLibrary clears it back to
     // 'none', fading the glow away smoothly rather than cutting it off abruptly).
     setLibraryIconGlow('orange');
@@ -695,10 +749,28 @@ export default function App() {
     setPendingPdfExport(true);
   };
 
-  // Toast message trigger helper
+  // Toast message trigger helper - queues messages so two toasts triggered close together
+  // (e.g. an update confirmation and a backup reminder on the same reload) both get shown
+  // in sequence instead of one silently overwriting the other.
+  const showNextToast = () => {
+    const next = toastQueueRef.current.shift();
+    if (next === undefined) {
+      toastShowingRef.current = false;
+      return;
+    }
+    toastShowingRef.current = true;
+    setToastMessage(next);
+    setTimeout(() => {
+      setToastMessage('');
+      showNextToast();
+    }, 3000);
+  };
+
   const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3000);
+    toastQueueRef.current.push(msg);
+    if (!toastShowingRef.current) {
+      showNextToast();
+    }
   };
 
   // If the app just auto-applied a service worker update (see usePwa.ts), confirm it with a toast.
@@ -709,6 +781,28 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Nudge the user to back up if it's overdue (or never done) and there's at least one saved
+  // poem worth backing up. Once per session - re-checked next time the app is opened, not
+  // repeated on every render. Skipped entirely if the reminder is turned off, or if Google
+  // Drive backup is connected (live sync already covers this, so the local reminder is redundant).
+  useEffect(() => {
+    if (savedPoems.length === 0) return;
+    if (preferences.backupReminderEnabled === false) return;
+    if (driveStatus === 'connected') return;
+    if (sessionStorage.getItem('hussayni_backup_reminder_shown')) return;
+
+    const reminderDays = preferences.backupReminderDays ?? 5;
+    const lastBackupAt = preferences.lastBackupAt;
+    const overdue = !lastBackupAt ||
+      (Date.now() - new Date(lastBackupAt).getTime()) >= reminderDays * 24 * 60 * 60 * 1000;
+
+    if (overdue) {
+      sessionStorage.setItem('hussayni_backup_reminder_shown', '1');
+      triggerToast("You haven't backed up in a while - back up your Library from Settings.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedPoems.length, driveStatus]);
 
   // Create a brand new file
   const handleNew = () => {
@@ -843,11 +937,14 @@ export default function App() {
   const handleClearAllData = () => {
     if (window.confirm("CRITICAL WARNING: This will permanently wipe your document history, active editor buffer, and customized font ranges. Continue?")) {
       localStorage.clear();
+      getDb().then(async (db) => {
+        const all = await db.poems.find().exec();
+        await Promise.all(all.map(d => d.remove()));
+      });
       setCode(DEFAULT_MARKUP);
       setDocName('Poem_Name');
       setLeftFooterText('');
       setRightFooterText('');
-      setRecentDocs([]);
       setPreferences(DEFAULT_PREFERENCES);
       setShowSettings(false);
       triggerToast("Application data reset successfully!");
@@ -919,7 +1016,7 @@ export default function App() {
   const handleExportPreferences = () => {
     const backupData = {
       preferences,
-      recentDocs,
+      draftPoems,
       savedPoems,
       deletedPoems,
       activeDocName: docName,
@@ -933,15 +1030,50 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `hussayni_settings_backup_${getFormattedTimestamp()}.json`;
+    a.download = `Hussayni_backup_${getFormattedTimestamp()}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    setPreferences(p => ({ ...p, lastBackupAt: new Date().toISOString() }));
     triggerToast("Settings & Library exported!");
+  };
+
+  // Short relative-time label for "Last backup: ..." (e.g. "2 hours ago", "Just now").
+  const formatRelativeTime = (iso: string | null | undefined): string => {
+    if (!iso) return 'Never';
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const minutes = Math.floor(diffMs / 60000);
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    const days = Math.floor(hours / 24);
+    return `${days} day${days === 1 ? '' : 's'} ago`;
   };
 
   // Import Application Settings file (.json)
   const handleImportPreferencesClick = () => {
     settingsInputRef.current?.click();
+  };
+
+  // Upsert imported poems (draft/saved/deleted) into RxDB, matching each entry's status.
+  const importPoemsIntoDb = async (
+    draftPoems: RecentDocument[] | undefined,
+    savedPoemsList: RecentDocument[] | undefined,
+    deletedPoemsList: DeletedDocument[] | undefined
+  ) => {
+    const db = await getDb();
+    const now = new Date().toISOString();
+    const upserts: Promise<unknown>[] = [];
+    (draftPoems || []).forEach(p => {
+      upserts.push(db.poems.upsert({ ...p, status: 'unsaved', updatedAt: now }));
+    });
+    (savedPoemsList || []).forEach(p => {
+      upserts.push(db.poems.upsert({ ...p, status: 'saved', updatedAt: now }));
+    });
+    (deletedPoemsList || []).forEach(p => {
+      upserts.push(db.poems.upsert({ ...p, status: 'deleted', updatedAt: now }));
+    });
+    await Promise.all(upserts);
   };
 
   const handleImportPreferencesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -955,18 +1087,7 @@ export default function App() {
         if (parsed.preferences) {
           setPreferences(parsed.preferences);
         }
-        if (parsed.recentDocs) {
-          setRecentDocs(parsed.recentDocs);
-          localStorage.setItem('hussayni_recent_docs', JSON.stringify(parsed.recentDocs));
-        }
-        if (parsed.savedPoems) {
-          setSavedPoems(parsed.savedPoems);
-          localStorage.setItem('hussayni_saved_poems', JSON.stringify(parsed.savedPoems));
-        }
-        if (parsed.deletedPoems) {
-          setDeletedPoems(parsed.deletedPoems);
-          localStorage.setItem('hussayni_deleted_poems', JSON.stringify(parsed.deletedPoems));
-        }
+        importPoemsIntoDb(parsed.draftPoems, parsed.savedPoems, parsed.deletedPoems);
         if (parsed.activeDocMarkup) {
           setCode(parsed.activeDocMarkup);
         }
@@ -987,6 +1108,28 @@ export default function App() {
     };
     reader.readAsText(file);
     e.target.value = '';
+  };
+
+  // Connect Google Drive backup (live RxDB replication into the hidden appDataFolder, see
+  // src/utils/googleDriveSync.ts). Stays disabled in the UI until a real OAuth Client ID is
+  // configured via VITE_GOOGLE_DRIVE_CLIENT_ID.
+  const handleConnectGoogleDrive = async () => {
+    setDriveStatus('connecting');
+    setDriveErrorMsg('');
+    try {
+      await connectGoogleDrive();
+      setDriveStatus('connected');
+      triggerToast('Connected to Google Drive');
+    } catch (err) {
+      setDriveStatus('error');
+      setDriveErrorMsg(err instanceof Error ? err.message : 'Failed to connect');
+    }
+  };
+
+  const handleDisconnectGoogleDrive = async () => {
+    await disconnectGoogleDrive();
+    setDriveStatus('disconnected');
+    triggerToast('Disconnected from Google Drive');
   };
 
   // Dynamic Theme Definitions
@@ -1741,186 +1884,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* SECTION 2: Document Typography & Page Layout */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
-                <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Type size={13} className="text-blue-500" />
-                  <span>Document Typography & Page Layout</span>
-                </h4>
-
-                {/* Min Page Font Size */}
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Minimum Font Size</span>
-                    <span className="text-[10px] text-slate-400">Page text lower bound</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, minFontSize: Math.max(12, p.minFontSize - 1) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[42px]">
-                      {preferences.minFontSize}pt
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, minFontSize: Math.min(24, p.minFontSize + 1) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Max Page Font Size */}
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Maximum Font Size</span>
-                    <span className="text-[10px] text-slate-400">Page text upper bound</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, maxFontSize: Math.max(24, p.maxFontSize - 1) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[42px]">
-                      {preferences.maxFontSize}pt
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, maxFontSize: Math.min(40, p.maxFontSize + 1) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Paragraph Spacing */}
-                <div className="flex items-center justify-between py-1">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Paragraph Spacing</span>
-                    <span className="text-[10px] text-slate-400">Line gap multiplier</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, paragraphSpacing: Math.max(0.7, parseFloat(((p.paragraphSpacing || 1.0) - 0.1).toFixed(1))) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[42px]">
-                      {(preferences.paragraphSpacing || 1.0).toFixed(1)}x
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, paragraphSpacing: Math.min(2.5, parseFloat(((p.paragraphSpacing || 1.0) + 0.1).toFixed(1))) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 3: Header Only Mode Settings */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
-                <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Image size={13} className="text-purple-500" />
-                  <span>Header Slide Mode (1920×1080)</span>
-                </h4>
-
-                {/* Header Text Size */}
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Header Text Size</span>
-                    <span className="text-[10px] text-slate-400">Title font scale</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, headerFontSize: Math.max(32, (p.headerFontSize || 145) - 5) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[48px]">
-                      {preferences.headerFontSize || 145}px
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, headerFontSize: Math.min(220, (p.headerFontSize || 145) + 5) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Header Line Spacing */}
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Header Line Spacing</span>
-                    <span className="text-[10px] text-slate-400">Line gap multiplier</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, headerLineSpacing: Math.max(1.0, parseFloat(((p.headerLineSpacing || 1.2) - 0.1).toFixed(1))) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[42px]">
-                      {preferences.headerLineSpacing || 1.2}x
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, headerLineSpacing: Math.min(2.5, parseFloat(((p.headerLineSpacing || 1.2) + 0.1).toFixed(1))) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Header Theme */}
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-xs font-bold text-slate-800 block">Header Canvas Background</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => setPreferences(p => ({ ...p, headerTheme: 'light' }))}
-                      className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 border cursor-pointer transition-all ${
-                        preferences.headerTheme === 'light'
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Sun size={13} />
-                      <span>Light Canvas</span>
-                    </button>
-                    <button
-                      onClick={() => setPreferences(p => ({ ...p, headerTheme: 'dark' }))}
-                      className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 border cursor-pointer transition-all ${
-                        preferences.headerTheme !== 'light'
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Moon size={13} />
-                      <span>Dark Canvas</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
               {/* SECTION 4: Page Footers & Numbers */}
               <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
                 <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -2103,7 +2066,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* SECTION 6: How to Use Guide & Backups */}
+              {/* SECTION 6a: How to Use Guide */}
               <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
                 <button
                   onClick={() => setShowHowToUse(!showHowToUse)}
@@ -2113,9 +2076,9 @@ export default function App() {
                     <BookOpen size={13} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
                     <span>How to Use Guide</span>
                   </div>
-                  <ChevronDown 
-                    size={13} 
-                    className={`text-slate-400 transition-transform duration-150 ${showHowToUse ? 'rotate-180' : ''}`} 
+                  <ChevronDown
+                    size={13}
+                    className={`text-slate-400 transition-transform duration-150 ${showHowToUse ? 'rotate-180' : ''}`}
                   />
                 </button>
 
@@ -2131,15 +2094,15 @@ export default function App() {
                       <p className="font-extrabold text-[10px] text-slate-500 uppercase tracking-wide">Essential Markups</p>
                       <ul className="space-y-1.5 pl-0.5">
                         <li className="flex items-start gap-1.5">
-                          <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">H =</code>
+                          <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">H</code>
                           <span className="text-[11px] text-slate-500">Main Header/Title block. Renders bold centered display text.</span>
                         </li>
                         <li className="flex items-start gap-1.5">
-                          <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">B =</code>
+                          <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">B</code>
                           <span className="text-[11px] text-slate-500">Body text block. Renders RTL Arabic paragraphs/verses.</span>
                         </li>
                         <li className="flex items-start gap-1.5">
-                          <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">F =</code>
+                          <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">F</code>
                           <span className="text-[11px] text-slate-500">Subtitle/Commentary/Footnotes. Hidden in document exports.</span>
                         </li>
                         <li className="flex items-start gap-1.5">
@@ -2147,23 +2110,74 @@ export default function App() {
                           <span className="text-[11px] text-slate-500">Standalone line. Forces an immediate layout page break.</span>
                         </li>
                       </ul>
+                      <p className="text-[10px] text-slate-400 pt-1">
+                        Write the mark on its own line, then the text on the line(s) below it - e.g. <code className="bg-slate-100 px-1 rounded text-slate-600">H</code> then <code className="bg-slate-100 px-1 rounded text-slate-600">المستهل</code> on the next line.
+                      </p>
                     </div>
                   </div>
                 )}
+              </div>
 
-                <div className="pt-2 border-t border-slate-100 space-y-2">
+              {/* SECTION 6b: Data & Backup */}
+              <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
+                <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <Download size={13} className="text-emerald-500" />
+                  <span>Data & Backup</span>
+                </h4>
+
+                <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Used Storage Budget:</span>
+                    <span>App data:</span>
                     <span className="font-bold text-slate-700">{storageUsage} KB</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>Last backup:</span>
+                    <span className="font-bold text-slate-700">{formatRelativeTime(preferences.lastBackupAt)}</span>
+                  </div>
+
+                  {/* Local backup reminder on/off */}
+                  <div className="flex items-center justify-between py-1">
+                    <span className="text-xs font-bold text-slate-800">Local Backup Reminder</span>
+                    <input
+                      type="checkbox"
+                      checked={preferences.backupReminderEnabled !== false}
+                      onChange={(e) => setPreferences(p => ({ ...p, backupReminderEnabled: e.target.checked }))}
+                      className="w-4 h-4 text-emerald-600 bg-slate-100 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Remind me every N days */}
+                  <div className="flex items-center justify-between py-1">
+                    <span className="text-xs font-bold text-slate-800">Remind Every</span>
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setPreferences(p => ({ ...p, backupReminderDays: Math.max(1, (p.backupReminderDays ?? 5) - 1) }))}
+                        className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[42px]">
+                        {preferences.backupReminderDays ?? 5}d
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPreferences(p => ({ ...p, backupReminderDays: Math.min(6, (p.backupReminderDays ?? 5) + 1) }))}
+                        className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
+                      >
+                        <Plus size={13} />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={handleExportPreferences}
-                      className="border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Download size={13} />
-                      <span>Export Backup</span>
+                      <span>Back Up Now</span>
                     </button>
                     <button
                       onClick={handleImportPreferencesClick}
@@ -2174,6 +2188,41 @@ export default function App() {
                     </button>
                   </div>
 
+                  {/* Google Drive backup - live replication into the hidden appDataFolder */}
+                  <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-800">Google Drive Backup</span>
+                      {driveStatus === 'connected' && (
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                          Connected
+                        </span>
+                      )}
+                    </div>
+                    {!isGoogleDriveConfigured() ? (
+                      <p className="text-[10px] text-slate-400">Not configured yet.</p>
+                    ) : driveStatus === 'connected' ? (
+                      <button
+                        onClick={handleDisconnectGoogleDrive}
+                        className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <WifiOff size={13} />
+                        <span>Disconnect</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={handleConnectGoogleDrive}
+                        disabled={driveStatus === 'connecting'}
+                        className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                      >
+                        <Wifi size={13} />
+                        <span>{driveStatus === 'connecting' ? 'Connecting...' : 'Connect Google Drive'}</span>
+                      </button>
+                    )}
+                    {driveStatus === 'error' && driveErrorMsg && (
+                      <p className="text-[10px] text-rose-500">{driveErrorMsg}</p>
+                    )}
+                  </div>
+
                   <button
                     onClick={handleClearAllData}
                     className="w-full border border-rose-200 hover:bg-rose-50 text-rose-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
@@ -2182,6 +2231,78 @@ export default function App() {
                     <span>Factory Hard Reset (Wipe Cache)</span>
                   </button>
                 </div>
+              </div>
+
+              {/* SECTION 6c: Error Log - lets a JS error be read directly on a device that
+                  can't easily be remote-debugged (e.g. a phone with no USB access at hand) */}
+              <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">Error Log</span>
+                  <input
+                    type="checkbox"
+                    checked={preferences.errorLogEnabled !== false}
+                    onChange={(e) => setPreferences(p => ({ ...p, errorLogEnabled: e.target.checked }))}
+                    className="w-4 h-4 text-emerald-600 bg-slate-100 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer"
+                  />
+                </div>
+
+                <button
+                  onClick={() => setShowErrorLog(!showErrorLog)}
+                  className="w-full flex items-center justify-between text-left group cursor-pointer"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 uppercase tracking-wider group-hover:text-emerald-600 transition-colors">
+                    <AlertCircle size={13} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
+                    <span>View Log</span>
+                    {errorLogEntries.length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                        {errorLogEntries.length}
+                      </span>
+                    )}
+                  </div>
+                  <ChevronDown
+                    size={13}
+                    className={`text-slate-400 transition-transform duration-150 ${showErrorLog ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {showErrorLog && (
+                  preferences.errorLogEnabled === false ? (
+                    <p className="text-xs text-slate-400">Error logging is off.</p>
+                  ) : errorLogEntries.length === 0 ? (
+                    <p className="text-xs text-slate-400">No errors recorded.</p>
+                  ) : (
+                    <div className="space-y-2 animate-fade-in">
+                      <div className="bg-slate-50 border border-slate-100 rounded-xl p-2 max-h-60 overflow-y-auto space-y-2 font-mono text-[10px] text-slate-600 select-text">
+                        {errorLogEntries.map((entry, i) => (
+                          <div key={i} className="border-b border-slate-100 pb-1.5 last:border-0 last:pb-0">
+                            <p className="text-slate-400">{new Date(entry.time).toLocaleString([], { dateStyle: 'short', timeStyle: 'medium' })}</p>
+                            <p className="text-rose-600 break-words">{entry.message}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => {
+                            const text = errorLogEntries.map(e => `${e.time}\n${e.message}${e.stack ? '\n' + e.stack : ''}`).join('\n\n');
+                            navigator.clipboard?.writeText(text);
+                            triggerToast('Error log copied');
+                          }}
+                          className="border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Copy size={13} />
+                          <span>Copy All</span>
+                        </button>
+                        <button
+                          onClick={() => clearErrorLog()}
+                          className="border border-rose-200 hover:bg-rose-50 text-rose-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Trash2 size={13} />
+                          <span>Clear</span>
+                        </button>
+                      </div>
+                    </div>
+                  )
+                )}
               </div>
 
               {/* SECTION 7: App Status & Updates (Bottom Section) */}
@@ -2697,7 +2818,7 @@ export default function App() {
           <div key="library-screen">
             <LibraryScreen
               savedPoems={savedPoems}
-              unsavedPoems={recentDocs}
+              unsavedPoems={draftPoems}
               deletedPoems={deletedPoems}
               activeDocName={docName}
               onOpenPreview={handleOpenLibraryPreview}
@@ -2738,8 +2859,8 @@ export default function App() {
             dateText={leftFooterText}
             onChangeDate={setLeftFooterText}
             onClose={() => setShowSaveToLibraryDialog(false)}
-            onSaveDraft={saveCurrentDraftToLibrary}
-            onSaveComplete={saveCurrentDraftToLibrary}
+            onSaveDraft={() => saveCurrentDraftToLibrary('unsaved')}
+            onSaveComplete={() => saveCurrentDraftToLibrary('saved')}
           />
         )}
       </AnimatePresence>
