@@ -2,7 +2,9 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [ "main", "master" ]
+    # Temporarily includes Library-Sync to test a deploy from that branch - remove it once
+    # done testing so pushes to Library-Sync stop overwriting the live site.
+    branches: [ "main", "master", "Library-Sync" ]
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
