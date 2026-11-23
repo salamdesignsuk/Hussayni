@@ -104,10 +104,6 @@ export default defineConfig({
     __BUILD_DATE__: JSON.stringify(buildDate),
     __COMMIT_HASH__: JSON.stringify(commitHash),
     __BUILD_ENV__: JSON.stringify(process.env.NODE_ENV || 'development'),
-    // RxDB's Google Drive replication plugin pulls in simple-peer (WebRTC signaling), which
-    // expects Node's `global`. Vite doesn't polyfill this for the browser, so replace every
-    // reference to it at build/dev time with `globalThis`, which does exist in browsers.
-    global: 'globalThis',
   },
   server: {
     port: 3000,

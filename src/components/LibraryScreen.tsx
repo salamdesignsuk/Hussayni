@@ -127,9 +127,21 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
                   <div className="min-w-0">
                     <p className="text-sm font-mono font-bold text-slate-800 truncate">{doc.name}</p>
                     {tab === 'saved' && (
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {doc.rightFooter || '—'} · {doc.leftFooter || '—'}
-                      </p>
+                      <>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {doc.poetName || '—'} · {doc.year || '—'}
+                        </p>
+                        {(doc.occasion || doc.person || doc.date || doc.eventName) && (
+                          <p className="text-[11px] text-emerald-600 truncate">
+                            {[
+                              doc.occasion === 'birth' ? 'Birth' : doc.occasion === 'martyrdom' ? 'Martyrdom' : null,
+                              doc.person,
+                              doc.date,
+                              doc.eventName,
+                            ].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </>
                     )}
                     {tab === 'unsaved' && (
                       <p className="text-[11px] text-slate-500">

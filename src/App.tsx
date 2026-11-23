@@ -50,7 +50,14 @@ import {
   subscribe as subscribeErrorLog,
   ErrorLogEntry
 } from './utils/errorLog';
-import { isGoogleDriveConfigured, connect as connectGoogleDrive, disconnect as disconnectGoogleDrive } from './utils/googleDriveSync';
+import {
+  isAppwriteConfigured,
+  getCurrentUser,
+  signInWithGoogle,
+  signOut as signOutAppwrite,
+  connectSync,
+  hardDeleteRemotePoem,
+} from './utils/appwriteSync';
 import {
   ParsedPage,
   ValidationError,
@@ -104,13 +111,20 @@ export default function App() {
   });
 
   // Custom page footer texts
-  const [leftFooterText, setLeftFooterText] = useState<string>(() => {
-    return localStorage.getItem('hussayni_left_footer') || '';
+  const [yearText, setYearText] = useState<string>(() => {
+    return localStorage.getItem('hussayni_year') || '';
   });
 
-  const [rightFooterText, setRightFooterText] = useState<string>(() => {
-    return localStorage.getItem('hussayni_right_footer') || '';
+  const [poetNameText, setPoetNameText] = useState<string>(() => {
+    return localStorage.getItem('hussayni_poet_name') || '';
   });
+
+  // Occasion / Person / Date / Event name - optional poem metadata set via the Save to Library
+  // dialog (see src/utils/persons.ts for the Person lookup and auto-fill logic).
+  const [occasion, setOccasion] = useState<'birth' | 'martyrdom' | undefined>(undefined);
+  const [person, setPerson] = useState<string | undefined>(undefined);
+  const [date, setDate] = useState<string | undefined>(undefined);
+  const [eventName, setEventName] = useState<string | undefined>(undefined);
 
 // Recent Documents List (Library "Unsaved" tab) - backed by RxDB (src/utils/db.ts), populated
   // reactively below rather than read synchronously from storage at init.
@@ -136,16 +150,19 @@ export default function App() {
         navigator.storage.persist().catch(() => {});
       }
 
-      savedSub = db.poems.find({ selector: { status: 'saved' } }).$.subscribe(docs => {
-        setSavedPoems(docs.map(d => poemToRecentDocument(d.toJSON())));
-      });
-      unsavedSub = db.poems.find({ selector: { status: 'unsaved' } }).$.subscribe(docs => {
-        setDraftPoems(docs.map(d => poemToRecentDocument(d.toJSON())));
-      });
-      deletedSub = db.poems.find({ selector: { status: 'deleted' } }).$.subscribe(docs => {
-        setDeletedPoems(docs.map(d => poemToDeletedDocument(d.toJSON())));
-      });
-    });
+      savedSub = db.poems.find({ selector: { status: 'saved' } }).$.subscribe(
+        docs => setSavedPoems(docs.map(d => poemToRecentDocument(d.toJSON()))),
+        err => console.error('Saved poems subscription failed:', err)
+      );
+      unsavedSub = db.poems.find({ selector: { status: 'unsaved' } }).$.subscribe(
+        docs => setDraftPoems(docs.map(d => poemToRecentDocument(d.toJSON()))),
+        err => console.error('Draft poems subscription failed:', err)
+      );
+      deletedSub = db.poems.find({ selector: { status: 'deleted' } }).$.subscribe(
+        docs => setDeletedPoems(docs.map(d => poemToDeletedDocument(d.toJSON()))),
+        err => console.error('Deleted poems subscription failed:', err)
+      );
+    }).catch(err => console.error('Failed to initialize Library subscriptions:', err));
 
     return () => {
       savedSub?.unsubscribe();
@@ -162,9 +179,55 @@ export default function App() {
   const [libraryIconGlow, setLibraryIconGlow] = useState<'none' | 'orange'>('none');
   const [renameTarget, setRenameTarget] = useState<{ doc: RecentDocument; list: 'saved' | 'unsaved' } | null>(null);
 
-  // Google Drive backup connection state (see src/utils/googleDriveSync.ts)
-  const [driveStatus, setDriveStatus] = useState<'disconnected' | 'connecting' | 'connected' | 'error'>('disconnected');
-  const [driveErrorMsg, setDriveErrorMsg] = useState<string>('');
+  // Appwrite sign-in / sync state (see src/utils/appwriteSync.ts)
+  const [syncUserEmail, setSyncUserEmail] = useState<string | null>(null);
+  // The signed-in user's Appwrite ID, written onto every poem saved while connected so the
+  // server-side Function can assign that user as the document's owner (see
+  // appwrite-functions/set-poem-permissions and the per-user-privacy plan).
+  const [syncUserId, setSyncUserId] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
+  const [syncErrorMsg, setSyncErrorMsg] = useState<string>('');
+  // Drives the "Last sync status" line in the Cloud Sync panel - updated via connectSync's
+  // onSynced/onActiveChange callbacks rather than a plain static "Connected" badge.
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncActive, setSyncActive] = useState<boolean>(false);
+
+  // On load, check whether an Appwrite session already exists (covers both a returning signed-in
+  // user and the redirect back from signInWithGoogle's full-page OAuth flow) and auto-connect
+  // sync if so.
+  useEffect(() => {
+    if (!isAppwriteConfigured()) return;
+    getCurrentUser().then(async (user) => {
+      if (!user) return;
+      setSyncUserEmail(user.email);
+      setSyncUserId(user.$id);
+      setSyncStatus('connecting');
+      try {
+        await connectSync({
+          onSynced: () => setLastSyncedAt(new Date().toISOString()),
+          onActiveChange: setSyncActive,
+        });
+        setSyncStatus('connected');
+      } catch (err) {
+        setSyncStatus('error');
+        setSyncErrorMsg(err instanceof Error ? err.message : 'Failed to connect sync');
+      }
+    });
+  }, []);
+
+  const handleSignInWithGoogle = () => {
+    signInWithGoogle();
+  };
+
+  const handleSignOut = async () => {
+    await signOutAppwrite();
+    setSyncUserEmail(null);
+    setSyncUserId(null);
+    setSyncStatus('idle');
+    setLastSyncedAt(null);
+    setSyncActive(false);
+    triggerToast('Signed out');
+  };
 
   // User Preferences State
   const [preferences, setPreferences] = useState<UserPreferences>(() => {
@@ -475,7 +538,7 @@ export default function App() {
     if (lastSavedMarkup && (code !== lastSavedMarkup)) {
       setSaveStatus('unsaved');
     }
-  }, [code, docName, leftFooterText, rightFooterText]);
+  }, [code, docName, yearText, poetNameText]);
 
   // Persist content & updates to Local Storage (Autosave)
   useEffect(() => {
@@ -483,8 +546,8 @@ export default function App() {
       setSaveStatus('saving');
       localStorage.setItem('hussayni_markup', code);
       localStorage.setItem('hussayni_doc_name', docName);
-      localStorage.setItem('hussayni_left_footer', leftFooterText);
-      localStorage.setItem('hussayni_right_footer', rightFooterText);
+      localStorage.setItem('hussayni_year', yearText);
+      localStorage.setItem('hussayni_poet_name', poetNameText);
       
       const now = new Date();
       localStorage.setItem('hussayni_autosave_time', now.toISOString());
@@ -497,7 +560,7 @@ export default function App() {
     }, 1000);
 
     return () => clearTimeout(timer);
-  }, [code, docName, leftFooterText, rightFooterText]);
+  }, [code, docName, yearText, poetNameText]);
 
   // Persist preferences to Local Storage
   useEffect(() => {
@@ -538,40 +601,6 @@ export default function App() {
     return subscribeErrorLog(() => setErrorLogEntries(getErrorLogEntries()));
   }, []);
 
-  // Auto-backup to recent documents list on intervals or edits
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      // Avoid duplicate backups or empty backups
-      if (!code.trim()) return;
-
-      getDb().then(async (db) => {
-        const existing = await db.poems.find({ selector: { status: 'unsaved' } }).exec();
-        // Remove existing backup of same docName if any
-        const sameNameOld = existing.filter(d => d.name === docName);
-        const now = new Date().toISOString();
-        await db.poems.upsert({
-          id: `doc-${Date.now()}`,
-          name: docName,
-          markup: code,
-          leftFooter: leftFooterText,
-          rightFooter: rightFooterText,
-          lastSaved: now,
-          status: 'unsaved',
-          updatedAt: now,
-        });
-        await Promise.all(sameNameOld.map(d => d.remove()));
-
-        // Cap at 10 documents - remove the oldest beyond that
-        const afterInsert = await db.poems.find({ selector: { status: 'unsaved' } }).exec();
-        const sorted = afterInsert.sort((a, b) => new Date(b.lastSaved).getTime() - new Date(a.lastSaved).getTime());
-        const excess = sorted.slice(10);
-        await Promise.all(excess.map(d => d.remove()));
-      });
-    }, 2000);
-
-    return () => clearTimeout(timer);
-  }, [code, docName, leftFooterText, rightFooterText]);
-
   // Open a Library (Saved or Unsaved) poem in the main editor
   const handleOpenLibraryDocInEditor = (doc: RecentDocument) => {
     setConfirmConfig({
@@ -580,8 +609,8 @@ export default function App() {
       onConfirm: () => {
         setDocName(doc.name);
         setCode(doc.markup);
-        setLeftFooterText(doc.leftFooter || '');
-        setRightFooterText(doc.rightFooter || '');
+        setYearText(doc.year || '');
+        setPoetNameText(doc.poetName || '');
         setShowLibrary(false);
         setPreviewDoc(null);
         triggerToast(`Opened "${doc.name}" successfully`);
@@ -598,13 +627,9 @@ export default function App() {
       onConfirm: () => {
         getDb().then(async (db) => {
           const now = new Date().toISOString();
-          await db.poems.upsert({
-            id: doc.id,
-            name: doc.name,
-            markup: doc.markup,
-            lastSaved: doc.lastSaved,
-            leftFooter: doc.leftFooter,
-            rightFooter: doc.rightFooter,
+          const rxDoc = await db.poems.findOne(doc.id).exec();
+          if (!rxDoc) return;
+          await rxDoc.patch({
             status: 'deleted',
             updatedAt: now,
             deletedAt: now,
@@ -621,13 +646,9 @@ export default function App() {
   // Restore a poem from the Recently Deleted bin back to its original list
   const handleRestoreDeletedDoc = (doc: DeletedDocument) => {
     getDb().then(async (db) => {
-      await db.poems.upsert({
-        id: doc.id,
-        name: doc.name,
-        markup: doc.markup,
-        lastSaved: doc.lastSaved,
-        leftFooter: doc.leftFooter,
-        rightFooter: doc.rightFooter,
+      const rxDoc = await db.poems.findOne(doc.id).exec();
+      if (!rxDoc) return;
+      await rxDoc.patch({
         status: doc.sourceList,
         updatedAt: new Date().toISOString(),
       });
@@ -645,13 +666,23 @@ export default function App() {
           const rxDoc = await db.poems.findOne(doc.id).exec();
           await rxDoc?.remove();
         });
+        hardDeleteRemotePoem(doc.id);
         triggerToast(`"${doc.name}" permanently deleted`);
       }
     });
   };
 
-  // Update a Saved/Unsaved poem's name, poet name, and date without opening it in the editor
-  const handleRenamePoem = (newName: string, newPoet: string, newDate: string) => {
+  // Update a Saved/Unsaved poem's name, poet name, year, and occasion/person/date/event
+  // metadata without opening it in the editor
+  const handleRenamePoem = (
+    newName: string,
+    newPoet: string,
+    newYear: string,
+    newOccasion: 'birth' | 'martyrdom' | undefined,
+    newPerson: string | undefined,
+    newDate: string | undefined,
+    newEventName: string | undefined
+  ) => {
     if (!renameTarget) return;
     const { doc, list } = renameTarget;
 
@@ -660,8 +691,12 @@ export default function App() {
       if (!rxDoc) return;
       await rxDoc.patch({
         name: newName.trim() || doc.name,
-        rightFooter: newPoet,
-        leftFooter: newDate,
+        poetName: newPoet,
+        year: newYear,
+        occasion: newOccasion,
+        person: newPerson,
+        date: newDate,
+        eventName: newEventName,
         updatedAt: new Date().toISOString(),
       });
     });
@@ -688,21 +723,26 @@ export default function App() {
         id: existing ? existing.id : `${status === 'saved' ? 'saved' : 'doc'}-${Date.now()}`,
         name,
         markup: code,
-        leftFooter: leftFooterText,
-        rightFooter: rightFooterText,
+        year: yearText,
+        poetName: poetNameText,
+        occasion,
+        person,
+        date,
+        eventName,
         lastSaved: now,
         status,
         updatedAt: now,
+        userId: (existing?.userId) || syncUserId || undefined,
       });
+      setShowSaveToLibraryDialog(false);
+      triggerToast(status === 'saved' ? `"${name}" saved to Library` : `"${name}" saved to Drafts`);
+      // Stays lit until the app icon is actually pressed (handleOpenLibrary clears it back to
+      // 'none', fading the glow away smoothly rather than cutting it off abruptly).
+      setLibraryIconGlow('orange');
     }).catch(err => {
       console.error('Failed to save poem to Library:', err);
       triggerToast('Failed to save - see console for details');
     });
-    setShowSaveToLibraryDialog(false);
-    triggerToast(status === 'saved' ? `"${name}" saved to Library` : `"${name}" saved to Drafts`);
-    // Stays lit until the app icon is actually pressed (handleOpenLibrary clears it back to
-    // 'none', fading the glow away smoothly rather than cutting it off abruptly).
-    setLibraryIconGlow('orange');
   };
 
   // Export an arbitrary Library poem (not necessarily the one open in the editor) as DOCX
@@ -712,8 +752,8 @@ export default function App() {
       const { pages: solvedPages } = await paginateDocument(parsed.documentItems, preferences);
       const blob = await generateDocxBlob(
         solvedPages,
-        doc.leftFooter || '',
-        doc.rightFooter || '',
+        doc.year || '',
+        doc.poetName || '',
         preferences.showPageNumber !== false,
         preferences.footerFontSize || 14
       );
@@ -784,12 +824,10 @@ export default function App() {
 
   // Nudge the user to back up if it's overdue (or never done) and there's at least one saved
   // poem worth backing up. Once per session - re-checked next time the app is opened, not
-  // repeated on every render. Skipped entirely if the reminder is turned off, or if Google
-  // Drive backup is connected (live sync already covers this, so the local reminder is redundant).
+  // repeated on every render. Skipped entirely if the reminder is turned off.
   useEffect(() => {
     if (savedPoems.length === 0) return;
     if (preferences.backupReminderEnabled === false) return;
-    if (driveStatus === 'connected') return;
     if (sessionStorage.getItem('hussayni_backup_reminder_shown')) return;
 
     const reminderDays = preferences.backupReminderDays ?? 5;
@@ -802,7 +840,7 @@ export default function App() {
       triggerToast("You haven't backed up in a while - back up your Library from Settings.");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedPoems.length, driveStatus]);
+  }, [savedPoems.length]);
 
   // Create a brand new file
   const handleNew = () => {
@@ -812,8 +850,8 @@ export default function App() {
       onConfirm: () => {
         setDocName('Poem_Name');
         setCode('');
-        setLeftFooterText('');
-        setRightFooterText('');
+        setYearText('');
+        setPoetNameText('');
         if (textareaRef.current) {
           textareaRef.current.focus();
         }
@@ -909,8 +947,8 @@ export default function App() {
     try {
       const blob = await generateDocxBlob(
         pages,
-        leftFooterText,
-        rightFooterText,
+        yearText,
+        poetNameText,
         preferences.showPageNumber !== false,
         preferences.footerFontSize || 14
       );
@@ -943,8 +981,8 @@ export default function App() {
       });
       setCode(DEFAULT_MARKUP);
       setDocName('Poem_Name');
-      setLeftFooterText('');
-      setRightFooterText('');
+      setYearText('');
+      setPoetNameText('');
       setPreferences(DEFAULT_PREFERENCES);
       setShowSettings(false);
       triggerToast("Application data reset successfully!");
@@ -1021,8 +1059,8 @@ export default function App() {
       deletedPoems,
       activeDocName: docName,
       activeDocMarkup: code,
-      activeLeftFooter: leftFooterText,
-      activeRightFooter: rightFooterText,
+      activeLeftFooter: yearText,
+      activeRightFooter: poetNameText,
       backupVersion: APP_VERSION,
       backupDate: new Date().toISOString()
     };
@@ -1065,13 +1103,13 @@ export default function App() {
     const now = new Date().toISOString();
     const upserts: Promise<unknown>[] = [];
     (draftPoems || []).forEach(p => {
-      upserts.push(db.poems.upsert({ ...p, status: 'unsaved', updatedAt: now }));
+      upserts.push(db.poems.upsert({ ...p, status: 'unsaved', updatedAt: now, userId: syncUserId || undefined }));
     });
     (savedPoemsList || []).forEach(p => {
-      upserts.push(db.poems.upsert({ ...p, status: 'saved', updatedAt: now }));
+      upserts.push(db.poems.upsert({ ...p, status: 'saved', updatedAt: now, userId: syncUserId || undefined }));
     });
     (deletedPoemsList || []).forEach(p => {
-      upserts.push(db.poems.upsert({ ...p, status: 'deleted', updatedAt: now }));
+      upserts.push(db.poems.upsert({ ...p, status: 'deleted', updatedAt: now, userId: syncUserId || undefined }));
     });
     await Promise.all(upserts);
   };
@@ -1095,10 +1133,10 @@ export default function App() {
           setDocName(parsed.activeDocName);
         }
         if (parsed.activeLeftFooter !== undefined) {
-          setLeftFooterText(parsed.activeLeftFooter);
+          setYearText(parsed.activeLeftFooter);
         }
         if (parsed.activeRightFooter !== undefined) {
-          setRightFooterText(parsed.activeRightFooter);
+          setPoetNameText(parsed.activeRightFooter);
         }
         triggerToast("Settings & Library imported successfully!");
         setShowSettings(false);
@@ -1108,28 +1146,6 @@ export default function App() {
     };
     reader.readAsText(file);
     e.target.value = '';
-  };
-
-  // Connect Google Drive backup (live RxDB replication into the hidden appDataFolder, see
-  // src/utils/googleDriveSync.ts). Stays disabled in the UI until a real OAuth Client ID is
-  // configured via VITE_GOOGLE_DRIVE_CLIENT_ID.
-  const handleConnectGoogleDrive = async () => {
-    setDriveStatus('connecting');
-    setDriveErrorMsg('');
-    try {
-      await connectGoogleDrive();
-      setDriveStatus('connected');
-      triggerToast('Connected to Google Drive');
-    } catch (err) {
-      setDriveStatus('error');
-      setDriveErrorMsg(err instanceof Error ? err.message : 'Failed to connect');
-    }
-  };
-
-  const handleDisconnectGoogleDrive = async () => {
-    await disconnectGoogleDrive();
-    setDriveStatus('disconnected');
-    triggerToast('Disconnected from Google Drive');
   };
 
   // Dynamic Theme Definitions
@@ -1758,9 +1774,9 @@ export default function App() {
               <DocumentRenderer 
                 pages={pages} 
                 zoom={activeZoom} 
-                showDebug={preferences.showDebug} 
-                leftFooterText={leftFooterText}
-                rightFooterText={rightFooterText}
+                showDebug={preferences.showDebug}
+                yearText={yearText}
+                poetNameText={poetNameText}
                 showPageNumber={preferences.showPageNumber !== false}
                 footerFontSize={preferences.footerFontSize || 14}
                 useArabicNumerals={preferences.useArabicNumerals}
@@ -2188,38 +2204,46 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* Google Drive backup - live replication into the hidden appDataFolder */}
+                  {/* Cloud sync - Appwrite Auth (Google Sign-In) + live replication of the
+                      Library, scoped per signed-in user. See src/utils/appwriteSync.ts. */}
                   <div className="pt-2 border-t border-slate-100 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800">Google Drive Backup</span>
-                      {driveStatus === 'connected' && (
+                      <span className="text-xs font-bold text-slate-800">Cloud Sync</span>
+                      {syncStatus === 'connecting' && (
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
+                          Connecting…
+                        </span>
+                      )}
+                      {syncStatus === 'connected' && (
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                          Connected
+                          {syncActive ? 'Syncing…' : `Last synced: ${formatRelativeTime(lastSyncedAt).toLowerCase()}`}
                         </span>
                       )}
                     </div>
-                    {!isGoogleDriveConfigured() ? (
+                    {!isAppwriteConfigured() ? (
                       <p className="text-[10px] text-slate-400">Not configured yet.</p>
-                    ) : driveStatus === 'connected' ? (
-                      <button
-                        onClick={handleDisconnectGoogleDrive}
-                        className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <WifiOff size={13} />
-                        <span>Disconnect</span>
-                      </button>
+                    ) : syncUserEmail ? (
+                      <>
+                        <p className="text-[10px] text-slate-500">Signed in as {syncUserEmail}</p>
+                        <button
+                          onClick={handleSignOut}
+                          className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <WifiOff size={13} />
+                          <span>Sign Out</span>
+                        </button>
+                      </>
                     ) : (
                       <button
-                        onClick={handleConnectGoogleDrive}
-                        disabled={driveStatus === 'connecting'}
-                        className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                        onClick={handleSignInWithGoogle}
+                        className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Wifi size={13} />
-                        <span>{driveStatus === 'connecting' ? 'Connecting...' : 'Connect Google Drive'}</span>
+                        <span>Sign in with Google</span>
                       </button>
                     )}
-                    {driveStatus === 'error' && driveErrorMsg && (
-                      <p className="text-[10px] text-rose-500">{driveErrorMsg}</p>
+                    {syncStatus === 'error' && syncErrorMsg && (
+                      <p className="text-[10px] text-rose-500">{syncErrorMsg}</p>
                     )}
                   </div>
 
@@ -2790,10 +2814,10 @@ export default function App() {
       <MobileFooterSheet
         isOpen={showMobileFooterSheet}
         onClose={() => setShowMobileFooterSheet(false)}
-        leftFooterText={leftFooterText}
-        setLeftFooterText={setLeftFooterText}
-        rightFooterText={rightFooterText}
-        setRightFooterText={setRightFooterText}
+        yearText={yearText}
+        setYearText={setYearText}
+        poetNameText={poetNameText}
+        setPoetNameText={setPoetNameText}
         preferences={preferences}
         setPreferences={setPreferences}
       />
@@ -2854,10 +2878,18 @@ export default function App() {
             key="save-to-library-dialog"
             docName={docName}
             onChangeName={setDocName}
-            poetName={rightFooterText}
-            onChangePoet={setRightFooterText}
-            dateText={leftFooterText}
-            onChangeDate={setLeftFooterText}
+            poetName={poetNameText}
+            onChangePoet={setPoetNameText}
+            yearText={yearText}
+            onChangeYear={setYearText}
+            occasion={occasion}
+            onChangeOccasion={setOccasion}
+            person={person}
+            onChangePerson={setPerson}
+            date={date}
+            onChangeDate={setDate}
+            eventName={eventName}
+            onChangeEventName={setEventName}
             onClose={() => setShowSaveToLibraryDialog(false)}
             onSaveDraft={() => saveCurrentDraftToLibrary('unsaved')}
             onSaveComplete={() => saveCurrentDraftToLibrary('saved')}
@@ -2869,8 +2901,12 @@ export default function App() {
       {renameTarget && (
         <RenamePoemDialog
           docName={renameTarget.doc.name}
-          poetName={renameTarget.doc.rightFooter || ''}
-          dateText={renameTarget.doc.leftFooter || ''}
+          poetName={renameTarget.doc.poetName || ''}
+          yearText={renameTarget.doc.year || ''}
+          occasion={renameTarget.doc.occasion}
+          person={renameTarget.doc.person}
+          date={renameTarget.doc.date}
+          eventName={renameTarget.doc.eventName}
           onClose={() => setRenameTarget(null)}
           onSave={handleRenamePoem}
         />

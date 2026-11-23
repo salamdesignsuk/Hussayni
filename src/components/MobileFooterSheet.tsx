@@ -16,36 +16,13 @@ import { formatNumeral } from '../utils/numerals';
 interface MobileFooterSheetProps {
   isOpen: boolean;
   onClose: () => void;
-  leftFooterText: string;
-  setLeftFooterText: (val: string) => void;
-  rightFooterText: string;
-  setRightFooterText: (val: string) => void;
+  yearText: string;
+  setYearText: (val: string) => void;
+  poetNameText: string;
+  setPoetNameText: (val: string) => void;
   preferences?: UserPreferences;
   setPreferences?: React.Dispatch<React.SetStateAction<UserPreferences>>;
 }
-
-export const HIJRI_MONTHS = [
-  'محرم',
-  'صفر',
-  'ربيع الأول',
-  'ربيع الثاني',
-  'جمادى الأولى',
-  'جمادى الآخرة',
-  'رجب',
-  'شعبان',
-  'رمضان',
-  'شوال',
-  'ذو القعدة',
-  'ذو الحجة'
-];
-
-// Grid order for 3 columns RTL (Right col: 1-4, Center col: 5-8, Left col: 9-12)
-export const HIJRI_MONTHS_GRID_RTL = [
-  'محرم',         'جمادى الأولى',  'رمضان',
-  'صفر',         'جمادى الآخرة',  'شوال',
-  'ربيع الأول',   'رجب',           'ذو القعدة',
-  'ربيع الثاني',  'شعبان',         'ذو الحجة'
-];
 
 export const HIJRI_YEARS = [
   '1444',
@@ -62,15 +39,15 @@ export const HIJRI_YEARS = [
 export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
   isOpen,
   onClose,
-  leftFooterText,
-  setLeftFooterText,
-  rightFooterText,
-  setRightFooterText,
+  yearText,
+  setYearText,
+  poetNameText,
+  setPoetNameText,
   preferences,
   setPreferences
 }) => {
-  const [leftEnabled, setLeftEnabled] = useState<boolean>(leftFooterText.trim() !== '');
-  const [rightEnabled, setRightEnabled] = useState<boolean>(rightFooterText.trim() !== '');
+  const [leftEnabled, setLeftEnabled] = useState<boolean>(yearText.trim() !== '');
+  const [rightEnabled, setRightEnabled] = useState<boolean>(poetNameText.trim() !== '');
 
   const currentTheme = preferences?.theme || 'slate';
   const sheetTheme = {
@@ -124,66 +101,46 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
     }
   }[currentTheme];
 
-  // Extract month and year from leftFooterText if present
-  const [selectedMonth, setSelectedMonth] = useState<string>('محرم');
-  const [selectedYear, setSelectedYear] = useState<string>('1447');
-  const [customLeftText, setCustomLeftText] = useState<string>(leftFooterText);
+  const [selectedYear, setSelectedYear] = useState<string>(yearText || '1447');
 
   useEffect(() => {
-    if (leftFooterText) {
+    if (yearText) {
       setLeftEnabled(true);
-      const parts = leftFooterText.trim().split(' ');
-      const yearPart = parts.find(p => /^\d{4}$/.test(p));
-      const monthPart = HIJRI_MONTHS.find(m => leftFooterText.includes(m));
-      if (monthPart) setSelectedMonth(monthPart);
-      if (yearPart) setSelectedYear(yearPart);
-      setCustomLeftText(leftFooterText);
+      setSelectedYear(yearText);
     } else {
       setLeftEnabled(false);
     }
-  }, [leftFooterText]);
+  }, [yearText]);
 
   useEffect(() => {
-    if (rightFooterText) {
+    if (poetNameText) {
       setRightEnabled(true);
     } else {
       setRightEnabled(false);
     }
-  }, [rightFooterText]);
+  }, [poetNameText]);
 
-  const handleApplyPresetMonthYear = (month: string, year: string) => {
-    setSelectedMonth(month);
+  const handleApplyYear = (year: string) => {
     setSelectedYear(year);
-    const assembled = `${month} ${year}`;
-    setCustomLeftText(assembled);
     if (leftEnabled) {
-      setLeftFooterText(assembled);
+      setYearText(year);
     }
   };
 
   const toggleLeftFooter = (enabled: boolean) => {
     setLeftEnabled(enabled);
     if (enabled) {
-      const textToSet = customLeftText || `${selectedMonth} ${selectedYear}`;
-      setLeftFooterText(textToSet);
+      setYearText(selectedYear || '1447');
     } else {
-      setLeftFooterText('');
+      setYearText('');
     }
   };
 
   const toggleRightFooter = (enabled: boolean) => {
     setRightEnabled(enabled);
     if (!enabled) {
-      setRightFooterText('');
+      setPoetNameText('');
     }
-  };
-
-  const handleClearAllFooters = () => {
-    setLeftFooterText('');
-    setRightFooterText('');
-    setLeftEnabled(false);
-    setRightEnabled(false);
-    setCustomLeftText('');
   };
 
   const dragControls = useDragControls();
@@ -242,17 +199,17 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
             <div className="px-3.5 sm:px-5 pb-4 overflow-y-auto font-sans text-xs select-none">
               <div className="grid grid-cols-2 gap-2.5 items-start">
                 
-                {/* LEFT COLUMN: Date (left footer) */}
+                {/* LEFT COLUMN: Year (left footer) */}
                 <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none transition-all duration-200 ${leftEnabled ? 'h-auto' : 'h-[56px] flex items-center justify-between'}`}>
                   {leftEnabled ? (
                     <div className="space-y-2.5 w-full">
                       <div className="flex items-center justify-between gap-1 select-none">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Calendar size={14} className="text-emerald-400 shrink-0" />
-                          <span className="font-bold text-xs sm:text-sm truncate">Date (left)</span>
+                          <span className="font-bold text-xs sm:text-sm truncate">Year (left)</span>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                          <input 
+                          <input
                             type="checkbox"
                             checked={leftEnabled}
                             onChange={(e) => toggleLeftFooter(e.target.checked)}
@@ -270,7 +227,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                             onClick={() => {
                               const numericYear = parseInt(selectedYear) || 1447;
                               const newYear = Math.max(1300, numericYear - 1);
-                              handleApplyPresetMonthYear(selectedMonth, newYear.toString());
+                              handleApplyYear(newYear.toString());
                             }}
                             className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
                             title="Previous Year"
@@ -280,7 +237,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => handleApplyPresetMonthYear(selectedMonth, '1447')}
+                            onClick={() => handleApplyYear('1447')}
                             className={`${preferences?.useArabicNumerals ? 'text-sm sm:text-base' : 'text-[11px] sm:text-xs'} font-extrabold text-emerald-400 hover:text-emerald-300 active:scale-95 text-center flex-1 truncate transition-all cursor-pointer`}
                             title="Reset to current year (1447)"
                           >
@@ -292,7 +249,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                             onClick={() => {
                               const numericYear = parseInt(selectedYear) || 1447;
                               const newYear = Math.min(1600, numericYear + 1);
-                              handleApplyPresetMonthYear(selectedMonth, newYear.toString());
+                              handleApplyYear(newYear.toString());
                             }}
                             className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
                             title="Next Year"
@@ -300,50 +257,16 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                             <Plus size={13} />
                           </button>
                         </div>
-
-                        {/* All 12 Months as Pills */}
-                        <div className="grid grid-cols-3 gap-1 select-none" dir="rtl">
-                          {HIJRI_MONTHS_GRID_RTL.map(m => (
-                            <button
-                              key={m}
-                              type="button"
-                              onClick={() => handleApplyPresetMonthYear(m, selectedYear)}
-                              className={`px-1 py-1 rounded-lg text-[9px] sm:text-[10px] font-bold transition-all text-center cursor-pointer select-none truncate ${
-                                selectedMonth === m
-                                  ? 'bg-emerald-500 text-slate-950 font-black'
-                                  : `${sheetTheme.pillBg}`
-                              }`}
-                              title={m}
-                            >
-                              {m}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Custom Text Input */}
-                        <div className="relative">
-                          <input
-                            type="text"
-                            value={formatNumeral(customLeftText, preferences?.useArabicNumerals)}
-                            onChange={(e) => {
-                              setCustomLeftText(e.target.value);
-                              setLeftFooterText(e.target.value);
-                            }}
-                            placeholder="Custom date"
-                            dir={preferences?.editorRtl ? "rtl" : "ltr"}
-                            className={`w-full ${sheetTheme.input} rounded-xl px-2.5 py-1.5 text-xs sm:text-sm outline-none transition-all select-text ${preferences?.editorRtl ? 'text-right' : 'text-left'}`}
-                          />
-                        </div>
                       </div>
                     </div>
                   ) : (
                     <>
                       <div className="flex items-center gap-1.5 min-w-0">
                         <Calendar size={14} className="text-emerald-400 shrink-0" />
-                        <span className="font-bold text-xs sm:text-sm truncate">Date (left)</span>
+                        <span className="font-bold text-xs sm:text-sm truncate">Year (left)</span>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input 
+                        <input
                           type="checkbox"
                           checked={leftEnabled}
                           onChange={(e) => toggleLeftFooter(e.target.checked)}
@@ -379,8 +302,8 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                         <div className="relative">
                           <input 
                             type="text"
-                            value={rightFooterText}
-                            onChange={(e) => setRightFooterText(e.target.value)}
+                            value={poetNameText}
+                            onChange={(e) => setPoetNameText(e.target.value)}
                             placeholder="Poet name"
                             dir={preferences?.editorRtl ? "rtl" : "ltr"}
                             className={`w-full ${sheetTheme.input} rounded-xl px-2.5 py-1.5 text-xs sm:text-sm outline-none transition-all select-text ${preferences?.editorRtl ? 'text-right' : 'text-left'}`}

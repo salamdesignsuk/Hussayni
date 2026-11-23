@@ -1,14 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
+import { PERSONS, getDateOptions } from '../utils/persons';
 
 interface SaveToLibraryDialogProps {
   docName: string;
   onChangeName: (v: string) => void;
   poetName: string;
   onChangePoet: (v: string) => void;
-  dateText: string;
-  onChangeDate: (v: string) => void;
+  yearText: string;
+  onChangeYear: (v: string) => void;
+  occasion: 'birth' | 'martyrdom' | undefined;
+  onChangeOccasion: (v: 'birth' | 'martyrdom' | undefined) => void;
+  person: string | undefined;
+  onChangePerson: (v: string | undefined) => void;
+  date: string | undefined;
+  onChangeDate: (v: string | undefined) => void;
+  eventName: string | undefined;
+  onChangeEventName: (v: string | undefined) => void;
   onClose: () => void;
   onSaveDraft: () => void;
   onSaveComplete: () => void;
@@ -19,22 +28,52 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
   onChangeName,
   poetName,
   onChangePoet,
-  dateText,
+  yearText,
+  onChangeYear,
+  occasion,
+  onChangeOccasion,
+  person,
+  onChangePerson,
+  date,
   onChangeDate,
+  eventName,
+  onChangeEventName,
   onClose,
   onSaveDraft,
   onSaveComplete,
 }) => {
   const [error, setError] = useState('');
+  const [dateEdited, setDateEdited] = useState(false);
+  const [eventNameEdited, setEventNameEdited] = useState(false);
 
   const nameMissing = !docName.trim();
-  const dateMissing = !dateText.trim();
+  const yearMissing = !yearText.trim();
   const poetMissing = !poetName.trim();
+
+  const dateOptions = occasion && person ? getDateOptions(person, occasion) : [];
+
+  // Auto-fill Date/Event name from the Occasion+Person lookup, but only while the user hasn't
+  // manually edited either - and only when there's exactly one matching date (when there are
+  // several, e.g. Al-Zahra's martyrdom, the user picks one from the list below instead).
+  useEffect(() => {
+    if (dateOptions.length === 1) {
+      if (!dateEdited) onChangeDate(dateOptions[0].date);
+      if (!eventNameEdited) onChangeEventName(dateOptions[0].eventName);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [occasion, person]);
+
+  const applyDateOption = (option: { date: string; eventName?: string }) => {
+    onChangeDate(option.date);
+    onChangeEventName(option.eventName);
+    setDateEdited(true);
+    setEventNameEdited(true);
+  };
 
   const handleSaveClick = () => {
     if (nameMissing) { setError('Please add missing name'); return; }
-    if (dateMissing) { setError('Please add missing date'); return; }
-    if (poetMissing) { setError('Please add missing poet name'); return; }
+    if (yearMissing) { setError('Please add missing year'); return; }
+    if (poetMissing) { setError('Please add missing poet'); return; }
     setError('');
     onSaveComplete();
   };
@@ -58,7 +97,7 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 12 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5"
+        className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -82,25 +121,113 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
           </div>
           <div>
             <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-              Date{dateMissing && <span className="text-rose-400"> (missing)</span>}
-            </label>
-            <input
-              value={dateText}
-              onChange={(e) => onChangeDate(e.target.value)}
-              className={fieldClass(dateMissing)}
-              placeholder="Date"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-              Poet name{poetMissing && <span className="text-rose-400"> (missing)</span>}
+              Poet{poetMissing && <span className="text-rose-400"> (missing)</span>}
             </label>
             <input
               value={poetName}
               onChange={(e) => onChangePoet(e.target.value)}
               className={fieldClass(poetMissing)}
-              placeholder="Poet name"
+              placeholder="Poet"
             />
+          </div>
+          <div>
+            <label className="text-[11px] font-bold text-slate-400 mb-1 block">
+              Year{yearMissing && <span className="text-rose-400"> (missing)</span>}
+            </label>
+            <input
+              value={yearText}
+              onChange={(e) => onChangeYear(e.target.value)}
+              className={fieldClass(yearMissing)}
+              placeholder="Year"
+            />
+          </div>
+
+          <div className="pt-2 border-t border-slate-800 space-y-3">
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Occasion (optional)</label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onChangeOccasion(occasion === 'birth' ? undefined : 'birth')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    occasion === 'birth' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  Birth
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeOccasion(occasion === 'martyrdom' ? undefined : 'martyrdom')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    occasion === 'martyrdom' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  Martyrdom
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Person (optional)</label>
+              <select
+                value={person || ''}
+                onChange={(e) => onChangePerson(e.target.value || undefined)}
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
+              >
+                <option value="">—</option>
+                {PERSONS.map(p => (
+                  <option key={p.name} value={p.name}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+
+            {dateOptions.length > 1 && (
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 mb-1 block">
+                  Multiple recorded dates - choose one
+                </label>
+                <div className="space-y-1.5">
+                  {dateOptions.map((opt) => (
+                    <button
+                      key={opt.date}
+                      type="button"
+                      onClick={() => applyDateOption(opt)}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                        date === opt.date ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      }`}
+                    >
+                      {opt.date}{opt.eventName ? ` (${opt.eventName})` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Date (optional)</label>
+              <input
+                value={date || ''}
+                onChange={(e) => {
+                  onChangeDate(e.target.value || undefined);
+                  setDateEdited(true);
+                }}
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
+                placeholder="e.g. 17th Rabi' al-Awwal"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Event name (optional)</label>
+              <input
+                value={eventName || ''}
+                onChange={(e) => {
+                  onChangeEventName(e.target.value || undefined);
+                  setEventNameEdited(true);
+                }}
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
+                placeholder="e.g. Ashura"
+              />
+            </div>
           </div>
         </div>
 

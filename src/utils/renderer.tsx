@@ -8,8 +8,8 @@ interface A4PageProps {
   page: ParsedPage;
   totalPages: number;
   showDebug?: boolean;
-  leftFooterText?: string;
-  rightFooterText?: string;
+  yearText?: string;
+  poetNameText?: string;
   showPageNumber?: boolean;
   footerFontSize?: number;
   useArabicNumerals?: boolean;
@@ -24,8 +24,8 @@ export const A4Page: React.FC<A4PageProps> = ({
   page,
   totalPages,
   showDebug = false,
-  leftFooterText = '',
-  rightFooterText = '',
+  yearText = '',
+  poetNameText = '',
   showPageNumber = true,
   footerFontSize = 14,
   useArabicNumerals = false,
@@ -200,8 +200,8 @@ export const A4Page: React.FC<A4PageProps> = ({
           style={{ fontSize: `${footerFontSize}px` }}
         >
           {/* Right Side Footer Text (placed rightmost in RTL direction) */}
-          <div className="font-medium text-right max-w-[35%] truncate" dir="rtl" title={rightFooterText}>
-            {rightFooterText || '\u00a0'}
+          <div className="font-medium text-right max-w-[35%] truncate" dir="rtl" title={poetNameText}>
+            {poetNameText || '\u00a0'}
           </div>
 
           {/* Center Page Numbers */}
@@ -210,8 +210,8 @@ export const A4Page: React.FC<A4PageProps> = ({
           </div>
 
           {/* Left Side Footer Text (placed leftmost in RTL direction) */}
-          <div className="font-medium text-left max-w-[35%] truncate" dir="rtl" title={leftFooterText}>
-            {leftFooterText ? formatNumeral(leftFooterText, useArabicNumerals) :'\u00a0'}
+          <div className="font-medium text-left max-w-[35%] truncate" dir="rtl" title={yearText}>
+            {yearText ? formatNumeral(yearText, useArabicNumerals) :'\u00a0'}
           </div>
         </div>
       </div>
@@ -243,8 +243,8 @@ interface DocumentRendererProps {
   pages: ParsedPage[];
   zoom: number;
   showDebug?: boolean;
-  leftFooterText?: string;
-  rightFooterText?: string;
+  yearText?: string;
+  poetNameText?: string;
   showPageNumber?: boolean;
   footerFontSize?: number;
   useArabicNumerals?: boolean;
@@ -258,8 +258,8 @@ export const DocumentRenderer: React.FC<DocumentRendererProps> = ({
   pages,
   zoom,
   showDebug = false,
-  leftFooterText = '',
-  rightFooterText = '',
+  yearText = '',
+  poetNameText = '',
   showPageNumber = true,
   footerFontSize = 14,
   useArabicNumerals = false,
@@ -284,9 +284,9 @@ export const DocumentRenderer: React.FC<DocumentRendererProps> = ({
           key={page.pageNumber} 
           page={page} 
           totalPages={pages.length} 
-          showDebug={showDebug} 
-          leftFooterText={leftFooterText}
-          rightFooterText={rightFooterText}
+          showDebug={showDebug}
+          yearText={yearText}
+          poetNameText={poetNameText}
           showPageNumber={showPageNumber}
           footerFontSize={footerFontSize}
           useArabicNumerals={useArabicNumerals}

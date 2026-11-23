@@ -7,8 +7,8 @@ import { ParsedPage } from "./documentModel";
  */
 export async function generateDocxBlob(
   pages: ParsedPage[],
-  leftFooterText: string = '',
-  rightFooterText: string = '',
+  yearText: string = '',
+  poetNameText: string = '',
   showPageNumber: boolean = true,
   footerFontSizePx: number = 14
 ): Promise<Blob> {
@@ -132,9 +132,9 @@ export async function generateDocxBlob(
         }
       ],
       children: [
-        // Word is RTL so rightmost text (rightFooterText) appears first, then TAB, then Center, then TAB, then Left
+        // Word is RTL so rightmost text (poetNameText) appears first, then TAB, then Center, then TAB, then Left
         new TextRun({
-          text: rightFooterText || " ",
+          text: poetNameText || " ",
           font: "Arial",
           size: footerFontSizePt * 2,
           color: "64748b",
@@ -174,7 +174,7 @@ export async function generateDocxBlob(
           text: "\t",
         }),
         new TextRun({
-          text: leftFooterText || " ",
+          text: yearText || " ",
           font: "Arial",
           size: footerFontSizePt * 2,
           color: "64748b",

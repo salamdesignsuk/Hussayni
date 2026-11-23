@@ -66,8 +66,12 @@ export interface RecentDocument {
   name: string;
   markup: string;
   lastSaved: string; // ISO string
-  leftFooter?: string;
-  rightFooter?: string;
+  year?: string;       // year only (footer left position)
+  poetName?: string;   // footer right position
+  occasion?: 'birth' | 'martyrdom';
+  person?: string;     // matches a PersonEntry.name from persons.ts
+  date?: string;       // day + month text, e.g. "17th Rabi' al-Awwal"
+  eventName?: string;  // e.g. "Ashura" - optional, most poems won't have one
 }
 
 // A poem moved to the Library's Recently Deleted bin. Kept for 30 days

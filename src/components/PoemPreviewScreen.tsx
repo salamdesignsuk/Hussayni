@@ -121,8 +121,8 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
               key={page.pageNumber}
               page={page}
               totalPages={pages.length}
-              leftFooterText={doc.leftFooter}
-              rightFooterText={doc.rightFooter}
+              yearText={doc.year}
+              poetNameText={doc.poetName}
               showPageNumber={preferences.showPageNumber !== false}
               footerFontSize={preferences.footerFontSize || 14}
               useArabicNumerals={preferences.useArabicNumerals}

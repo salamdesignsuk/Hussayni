@@ -1,28 +1,68 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { PERSONS, getDateOptions } from '../utils/persons';
 
 interface RenamePoemDialogProps {
   docName: string;
   poetName: string;
-  dateText: string;
+  yearText: string;
+  occasion: 'birth' | 'martyrdom' | undefined;
+  person: string | undefined;
+  date: string | undefined;
+  eventName: string | undefined;
   onClose: () => void;
-  onSave: (newName: string, newPoet: string, newDate: string) => void;
+  onSave: (
+    newName: string,
+    newPoet: string,
+    newYear: string,
+    newOccasion: 'birth' | 'martyrdom' | undefined,
+    newPerson: string | undefined,
+    newDate: string | undefined,
+    newEventName: string | undefined
+  ) => void;
 }
 
-// Lets a Library poem's metadata be fixed in place (rename, change poet/date)
-// without opening it in the editor first. Unlike SaveToLibraryDialog, this
-// edits a record that already exists in the library, so there's no
-// missing-field gate - any of the three fields can be left blank.
+// Lets a Library poem's metadata be fixed in place (rename, change poet/year/occasion/person/
+// date/event) without opening it in the editor first. Unlike SaveToLibraryDialog, this edits a
+// record that already exists in the library, so there's no missing-field gate - any field can be
+// left blank.
 export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
   docName,
   poetName,
-  dateText,
+  yearText,
+  occasion: initialOccasion,
+  person: initialPerson,
+  date: initialDate,
+  eventName: initialEventName,
   onClose,
   onSave,
 }) => {
   const [name, setName] = useState(docName);
   const [poet, setPoet] = useState(poetName);
-  const [date, setDate] = useState(dateText);
+  const [year, setYear] = useState(yearText);
+  const [occasion, setOccasion] = useState(initialOccasion);
+  const [person, setPerson] = useState(initialPerson);
+  const [date, setDate] = useState(initialDate);
+  const [eventName, setEventName] = useState(initialEventName);
+  const [dateEdited, setDateEdited] = useState(false);
+  const [eventNameEdited, setEventNameEdited] = useState(false);
+
+  const dateOptions = occasion && person ? getDateOptions(person, occasion) : [];
+
+  useEffect(() => {
+    if (dateOptions.length === 1) {
+      if (!dateEdited) setDate(dateOptions[0].date);
+      if (!eventNameEdited) setEventName(dateOptions[0].eventName);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [occasion, person]);
+
+  const applyDateOption = (option: { date: string; eventName?: string }) => {
+    setDate(option.date);
+    setEventName(option.eventName);
+    setDateEdited(true);
+    setEventNameEdited(true);
+  };
 
   return (
     <div
@@ -30,7 +70,7 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5"
+        className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -51,12 +91,12 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
             />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-slate-400 mb-1 block">Date</label>
+            <label className="text-[11px] font-bold text-slate-400 mb-1 block">Year</label>
             <input
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
               className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm text-white outline-none transition-colors"
-              placeholder="Date"
+              placeholder="Year"
             />
           </div>
           <div>
@@ -68,6 +108,94 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
               placeholder="Poet name"
             />
           </div>
+
+          <div className="pt-2 border-t border-slate-800 space-y-3">
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Occasion (optional)</label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOccasion(occasion === 'birth' ? undefined : 'birth')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    occasion === 'birth' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  Birth
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOccasion(occasion === 'martyrdom' ? undefined : 'martyrdom')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    occasion === 'martyrdom' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  Martyrdom
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Person (optional)</label>
+              <select
+                value={person || ''}
+                onChange={(e) => setPerson(e.target.value || undefined)}
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
+              >
+                <option value="">—</option>
+                {PERSONS.map(p => (
+                  <option key={p.name} value={p.name}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+
+            {dateOptions.length > 1 && (
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 mb-1 block">
+                  Multiple recorded dates - choose one
+                </label>
+                <div className="space-y-1.5">
+                  {dateOptions.map((opt) => (
+                    <button
+                      key={opt.date}
+                      type="button"
+                      onClick={() => applyDateOption(opt)}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                        date === opt.date ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      }`}
+                    >
+                      {opt.date}{opt.eventName ? ` (${opt.eventName})` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Date (optional)</label>
+              <input
+                value={date || ''}
+                onChange={(e) => {
+                  setDate(e.target.value || undefined);
+                  setDateEdited(true);
+                }}
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
+                placeholder="e.g. 17th Rabi' al-Awwal"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Event name (optional)</label>
+              <input
+                value={eventName || ''}
+                onChange={(e) => {
+                  setEventName(e.target.value || undefined);
+                  setEventNameEdited(true);
+                }}
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
+                placeholder="e.g. Ashura"
+              />
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 mt-5">
@@ -78,7 +206,7 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
             Cancel
           </button>
           <button
-            onClick={() => onSave(name, poet, date)}
+            onClick={() => onSave(name, poet, year, occasion, person, date, eventName)}
             className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-lg cursor-pointer transition-colors"
           >
             Save
