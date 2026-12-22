@@ -2,6 +2,7 @@ import { OAuthProvider, Models, Databases } from 'appwrite';
 import { replicateAppwrite, RxAppwriteReplicationState } from 'rxdb/plugins/replication-appwrite';
 import { getClient, getAccount, isAppwriteConfigured, APPWRITE_DATABASE_ID, APPWRITE_COLLECTION_ID } from './appwrite';
 import { getDb, PoemDoc } from './db';
+import type { UserPreferences } from './documentModel';
 
 export { isAppwriteConfigured };
 
@@ -94,6 +95,31 @@ export async function hardDeleteRemotePoem(id: string): Promise<void> {
   } catch (err) {
     console.error('Failed to delete remote poem:', err);
   }
+}
+
+// App settings live in the signed-in user's Appwrite account preferences (a small JSON store per
+// user - no table needed), under these two keys. Other keys in the account prefs are kept.
+const SETTINGS_PREFS_KEY = 'hussayniSettings';
+const SETTINGS_TIME_PREFS_KEY = 'hussayniSettingsUpdatedAt';
+
+export interface RemoteSettings {
+  settings: Partial<UserPreferences>;
+  updatedAt: string;
+}
+
+export async function fetchRemoteSettings(): Promise<RemoteSettings | null> {
+  const prefs = await getAccount().getPrefs<Record<string, unknown>>();
+  const settings = prefs[SETTINGS_PREFS_KEY];
+  const updatedAt = prefs[SETTINGS_TIME_PREFS_KEY];
+  if (!settings || typeof settings !== 'object' || typeof updatedAt !== 'string') return null;
+  return { settings: settings as Partial<UserPreferences>, updatedAt };
+}
+
+export async function pushRemoteSettings(settings: Partial<UserPreferences>, updatedAt: string): Promise<void> {
+  const account = getAccount();
+  // updatePrefs replaces the whole prefs object, so merge with what is already there.
+  const current = await account.getPrefs<Record<string, unknown>>();
+  await account.updatePrefs({ prefs: { ...current, [SETTINGS_PREFS_KEY]: settings, [SETTINGS_TIME_PREFS_KEY]: updatedAt } });
 }
 
 export async function disconnectSync(): Promise<void> {

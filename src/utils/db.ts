@@ -2,7 +2,7 @@ import { createRxDatabase, addRxPlugin, RxDatabase, RxCollection, RxJsonSchema, 
 import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
 import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema';
 import { RecentDocument, DeletedDocument } from './documentModel';
-import { getDateOptions } from './persons';
+import { getDateOptions, EVENT_KEYS } from './persons';
 
 addRxPlugin(RxDBMigrationSchemaPlugin);
 
@@ -73,7 +73,7 @@ export interface PoemDoc {
 }
 
 const poemSchema: RxJsonSchema<PoemDoc> = {
-  version: 3,
+  version: 4,
   primaryKey: 'id',
   type: 'object',
   properties: {
@@ -87,7 +87,7 @@ const poemSchema: RxJsonSchema<PoemDoc> = {
     person: { type: 'string' },
     date: { type: 'string' },
     month: { type: 'integer', minimum: 1, maximum: 12 },
-    eventName: { type: 'string' },
+    eventName: { type: 'string', enum: EVENT_KEYS, maxLength: 20 }, // a NAMED_EVENTS key
     userId: { type: 'string' },
     status: { type: 'string', enum: ['saved', 'unsaved', 'deleted'], maxLength: 10 },
     updatedAt: { type: 'string' },
@@ -202,6 +202,13 @@ async function setUpCollections(db: RxDatabase<PoemCollections>): Promise<void> 
         // that are left, and refill a missing day/month from the poem's Person + Occasion when
         // that lookup gives exactly one date (e.g. Imam Husayn's martyrdom -> 10 Muharram).
         3: (oldDoc: any) => fillFromLookup(splitOldDate(oldDoc)),
+        // v3 -> v4: `eventName` became a fixed list (NAMED_EVENTS keys) instead of free text.
+        // Anything that isn't a key is dropped.
+        4: (oldDoc: any) => {
+          if (oldDoc.eventName === undefined || EVENT_KEYS.includes(oldDoc.eventName)) return oldDoc;
+          const { eventName: _dropped, ...rest } = oldDoc;
+          return rest;
+        },
       },
     },
   });

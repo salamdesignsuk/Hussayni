@@ -209,11 +209,13 @@ export const A4Page: React.FC<A4PageProps> = ({
         
         {/* Page Footer Block */}
         <div 
-          className="page-footer pt-2 shrink-0 border-t border-slate-100 flex items-center justify-between text-slate-500 select-none"
+          className="page-footer pt-2 shrink-0 border-t border-slate-100 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-slate-500 select-none"
           style={{ fontSize: `${footerFontSize}px` }}
         >
+          {/* Equal side columns keep the page number in the true centre, however long the
+              left/right texts are (e.g. month + year on the left). */}
           {/* Right Side Footer Text (placed rightmost in RTL direction) */}
-          <div className="font-medium text-right max-w-[35%] truncate" dir="rtl" title={poetNameText}>
+          <div className="font-medium text-right truncate" dir="rtl" title={poetNameText}>
             {poetNameText || '\u00a0'}
           </div>
 
@@ -223,7 +225,7 @@ export const A4Page: React.FC<A4PageProps> = ({
           </div>
 
           {/* Left Side Footer Text (placed leftmost in RTL direction) */}
-          <div className="font-medium text-left max-w-[35%] truncate" dir="rtl" title={yearText}>
+          <div className="font-medium text-left truncate" dir="rtl" title={yearText}>
             {yearText ? formatNumeral(yearText, useArabicNumerals) :'\u00a0'}
           </div>
         </div>

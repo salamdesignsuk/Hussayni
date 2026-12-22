@@ -5,6 +5,7 @@ import { OCCASION_LABELS } from '../utils/libraryFilters';
 import { motion } from 'motion/react';
 import { A4Page } from '../utils/renderer';
 import { footerLeftText, formatDayMonth } from '../utils/hijriDate';
+import { eventLabel } from '../utils/persons';
 
 interface PoemPreviewScreenProps {
   doc: RecentDocument;
@@ -32,7 +33,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
     .filter(Boolean)
     .join(' · ');
   // Day + month ("10 Muharram") and event name - shown in the occasion's tooltip only.
-  const occasionDetails = [formatDayMonth(doc.date, doc.month), doc.eventName].filter(Boolean).join(' · ');
+  const occasionDetails = [formatDayMonth(doc.date, doc.month), eventLabel(doc.eventName)].filter(Boolean).join(' · ');
   const metaItems: { key: string; icon: LucideIcon; label: string; text: string; tooltip?: string }[] = [
     { key: 'poet', icon: Feather, label: 'Poet', text: doc.poetName?.trim() || '' },
     { key: 'year', icon: Calendar, label: 'Year', text: doc.year?.trim() || '' },

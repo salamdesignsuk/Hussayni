@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { FileText, MoreVertical, Eye, ExternalLink, Download, FileDown, Pencil, Trash2, RotateCcw, XCircle, X, ChevronRight, Folder as FolderIcon, FolderOpen } from 'lucide-react';
-import { FolderBy, FolderNode, buildFolderTree } from '../utils/libraryFolders';
+import { FolderBy, FolderNode, buildFolderTree, sortByOccasionDate } from '../utils/libraryFolders';
 import { formatDayMonth } from '../utils/hijriDate';
+import { eventLabel } from '../utils/persons';
 import { RecentDocument, DeletedDocument } from '../utils/documentModel';
 import { LibraryToolbar, LibraryViewMode } from './LibraryToolbar';
 import {
@@ -79,7 +80,7 @@ const occasionMeta = (doc: RecentDocument): string[] =>
     formatDayMonth(doc.date, doc.month),
     doc.occasion ? OCCASION_LABELS[doc.occasion] : null,
     doc.person,
-    doc.eventName,
+    eventLabel(doc.eventName),
   ].filter((v): v is string => Boolean(v));
 
 const menuItemClass = 'w-full text-left px-3 py-2 hover:bg-slate-100 rounded-md text-xs font-semibold flex items-center gap-2 cursor-pointer';
@@ -211,7 +212,8 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
 
   const groups = useMemo(() => {
     if (!showToolbar) return groupPoems(tabList, 'none');
-    return groupPoems(applyFilters(tabList, filters), folderBy === 'none' ? groupBy : 'none');
+    // Sorted by occasion date first, so lists, groups and folders all keep that order.
+    return groupPoems(sortByOccasionDate(applyFilters(tabList, filters)), folderBy === 'none' ? groupBy : 'none');
   }, [tabList, filters, groupBy, folderBy, showToolbar]);
 
   // Folders are built from the same filtered poems as the groups.

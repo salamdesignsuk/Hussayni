@@ -60,6 +60,7 @@
             "enabled": true,
             "logging": true,
             "events": [
+                "tablesdb.6ab2334b002cdc4bca71.tables.6ab2354e0034fb5dc346.rows.*.create",
                 "databases.6ab2334b002cdc4bca71.collections.6ab2354e0034fb5dc346.documents.*.create"
             ],
             "schedule": "",
@@ -67,7 +68,9 @@
             "timeout": 15,
             "commands": "npm install",
             "scopes": [
-                "databases.write"
+                "databases.write",
+                "rows.read",
+                "rows.write"
             ],
             "installationId": "",
             "providerRepositoryId": "",
@@ -227,11 +230,22 @@
                 },
                 {
                     "key": "eventName",
-                    "type": "text",
+                    "type": "string",
                     "required": false,
                     "array": false,
                     "default": null,
-                    "encrypt": false
+                    "format": "enum",
+                    "elements": [
+                        "ashura",
+                        "arbaeen",
+                        "mawlid-al-nabi",
+                        "fatimiyah-1",
+                        "fatimiyah-2",
+                        "fatimiyah-3",
+                        "mabath",
+                        "nisf-shaban",
+                        "eid-al-ghadir"
+                    ]
                 },
                 {
                     "key": "deleted",

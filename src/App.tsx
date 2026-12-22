@@ -27,7 +27,10 @@ import {
   UserPreferences,
   DEFAULT_PREFERENCES,
   RecentDocument,
-  DeletedDocument
+  DeletedDocument,
+  SETTINGS_UPDATED_AT_KEY,
+  pickSyncedPreferences,
+  syncedPreferencesKey
 } from './utils/documentModel';
 import { THEMES } from './utils/themes';
 import { getFormattedTimestamp } from './utils/format';
@@ -241,6 +244,72 @@ export default function App() {
     }
     return isMobileViewport ? { ...DEFAULT_PREFERENCES, showLineNumbers: false, zoom: 50 } : DEFAULT_PREFERENCES;
   });
+
+  // --- Settings sync (Appwrite account preferences) ---
+  // The newest side wins: the local change time (SETTINGS_UPDATED_AT_KEY) is compared with the
+  // account's. Device-only settings (zoom, line numbers, last backup) are never synced.
+  const preferencesRef = useRef(preferences);
+  preferencesRef.current = preferences;
+  // Fingerprint of the settings as last pulled from / pushed to the account; null until the
+  // first pull after sign-in, so nothing is pushed before the account's copy is known.
+  const cloudSettingsKeyRef = useRef<string | null>(null);
+  // Fingerprint of the settings as last stored locally, to spot real local changes.
+  const localSettingsKeyRef = useRef(syncedPreferencesKey(preferences));
+
+  const pullSettings = async () => {
+    try {
+      const { fetchRemoteSettings, pushRemoteSettings } = await loadSync();
+      const remote = await fetchRemoteSettings();
+      const localAt = localStorage.getItem(SETTINGS_UPDATED_AT_KEY) || '';
+      if (remote && remote.updatedAt > localAt) {
+        const merged = { ...preferencesRef.current, ...pickSyncedPreferences(remote.settings) };
+        cloudSettingsKeyRef.current = syncedPreferencesKey(merged);
+        localStorage.setItem(SETTINGS_UPDATED_AT_KEY, remote.updatedAt);
+        setPreferences(merged);
+        return;
+      }
+      const localKey = syncedPreferencesKey(preferencesRef.current);
+      if (!remote || syncedPreferencesKey(remote.settings) !== localKey) {
+        const at = localAt || new Date().toISOString();
+        localStorage.setItem(SETTINGS_UPDATED_AT_KEY, at);
+        await pushRemoteSettings(pickSyncedPreferences(preferencesRef.current), at);
+      }
+      cloudSettingsKeyRef.current = localKey;
+    } catch (err) {
+      console.error('Settings sync failed:', err);
+    }
+  };
+
+  // Pull on sign-in, and again whenever the app comes back to the foreground, so a change made
+  // on another device shows up without a reload.
+  useEffect(() => {
+    if (!syncUserId) {
+      cloudSettingsKeyRef.current = null;
+      return;
+    }
+    pullSettings();
+    const onVisible = () => { if (document.visibilityState === 'visible') pullSettings(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [syncUserId]);
+
+  // Push local changes to the account (debounced, so a stepper being tapped sends once).
+  useEffect(() => {
+    if (!syncUserId || cloudSettingsKeyRef.current === null) return;
+    const key = syncedPreferencesKey(preferences);
+    if (key === cloudSettingsKeyRef.current) return;
+    const timer = setTimeout(async () => {
+      try {
+        const { pushRemoteSettings } = await loadSync();
+        const at = localStorage.getItem(SETTINGS_UPDATED_AT_KEY) || new Date().toISOString();
+        await pushRemoteSettings(pickSyncedPreferences(preferences), at);
+        cloudSettingsKeyRef.current = key;
+      } catch (err) {
+        console.error('Settings sync failed:', err);
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [preferences, syncUserId]);
 
   // Left footer: the month (when "Month" is on) and the year (when set).
   const leftFooterText = footerLeftText(yearText, month, preferences.showFooterMonth, preferences.footerMonthLanguage);
@@ -532,6 +601,14 @@ export default function App() {
   // Persist preferences to Local Storage
   useEffect(() => {
     localStorage.setItem('hussayni_preferences', JSON.stringify(preferences));
+    // Stamp the change time for settings sync - but not when the change came from the account.
+    const settingsKey = syncedPreferencesKey(preferences);
+    if (settingsKey !== localSettingsKeyRef.current) {
+      localSettingsKeyRef.current = settingsKey;
+      if (settingsKey !== cloudSettingsKeyRef.current) {
+        localStorage.setItem(SETTINGS_UPDATED_AT_KEY, new Date().toISOString());
+      }
+    }
     updateStorageUsage();
   }, [preferences]);
 
@@ -1059,6 +1136,12 @@ export default function App() {
       activeDocMarkup: code,
       activeLeftFooter: yearText,
       activeRightFooter: poetNameText,
+      // The open poem's Library details (date is the day digits, month is 1-12).
+      activeMonth: month,
+      activeDate: date,
+      activeOccasion: occasion,
+      activePerson: person,
+      activeEventName: eventName,
       backupVersion: APP_VERSION,
       backupDate: new Date().toISOString()
     };
@@ -1123,6 +1206,11 @@ export default function App() {
         if (parsed.activeRightFooter !== undefined) {
           setPoetNameText(parsed.activeRightFooter);
         }
+        setMonth(parsed.activeMonth);
+        setDate(parsed.activeDate);
+        setOccasion(parsed.activeOccasion);
+        setPerson(parsed.activePerson);
+        setEventName(parsed.activeEventName);
         triggerToast("Settings & Library imported successfully!");
         setShowSettings(false);
       } catch (err) {

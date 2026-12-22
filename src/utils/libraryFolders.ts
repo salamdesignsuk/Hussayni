@@ -42,6 +42,19 @@ const compareAt = (level: FolderLevel) => (a: string, b: string): number => {
   return a.localeCompare(b, 'ar');
 };
 
+// The Library's default order (lists, groups and folders): by the date of the poem's occasion -
+// month in calendar order, then day ("29/30" counts as 29). Poems without a month or day go after
+// those with one; ties keep the incoming order (the sort is stable).
+const occasionDayNumber = (poem: RecentDocument): number => {
+  const day = parseInt(poem.date || '', 10);
+  return isNaN(day) ? Infinity : day;
+};
+export const compareByOccasionDate = (a: RecentDocument, b: RecentDocument): number =>
+  (a.month || 13) - (b.month || 13) || occasionDayNumber(a) - occasionDayNumber(b) || 0;
+
+export const sortByOccasionDate = (poems: RecentDocument[]): RecentDocument[] =>
+  [...poems].sort(compareByOccasionDate);
+
 export interface FolderNode {
   /** Unique path key, e.g. "1447/1" - used to remember which folders are open. */
   path: string;
@@ -78,7 +91,7 @@ export const buildFolderTree = (poems: RecentDocument[], folderBy: Exclude<Folde
         count: bucket.length,
         depth,
         children: isLeaf ? [] : build(bucket, depth + 1, path),
-        poems: isLeaf ? bucket : [],
+        poems: isLeaf ? sortByOccasionDate(bucket) : [],
       };
     });
   };

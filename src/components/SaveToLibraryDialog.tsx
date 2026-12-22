@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Minus, Plus, X } from 'lucide-react';
-import { PERSONS, getDateOptions } from '../utils/persons';
+import { PERSONS, eventLabel } from '../utils/persons';
 import { formatDayMonth } from '../utils/hijriDate';
-import type { DateEntry } from '../utils/persons';
 import { DateFields } from './DateFields';
+import { useNamedEvents, EventSelect } from './useNamedEvents';
 import { CURRENT_HIJRI_YEAR } from '../utils/hijri';
 
 const stepBtn =
@@ -54,39 +54,20 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
   onSaveComplete,
 }) => {
   const [error, setError] = useState('');
-  const [eventNameEdited, setEventNameEdited] = useState(false);
-
   const nameMissing = !docName.trim();
   const yearMissing = !yearText.trim();
   const poetMissing = !poetName.trim();
   const monthMissing = !month;
 
-  const dateOptions = occasion && person ? getDateOptions(person, occasion) : [];
-
-  // Picking a Person (with an Occasion) fills in the day and month from the lookup - only when
-  // there's exactly one matching date (when there are several, e.g. Al-Zahra's martyrdom, the
-  // user picks one from the list below instead). The event name is only filled while the user
-  // hasn't typed their own.
-  // Opening the dialog doesn't count as a change, so a date already set is kept.
-  const lastLookup = useRef(date || month ? `${occasion}|${person}` : '');
-  useEffect(() => {
-    const key = `${occasion}|${person}`;
-    if (lastLookup.current === key) return;
-    lastLookup.current = key;
-    if (dateOptions.length === 1) {
-      onChangeDate(dateOptions[0].day);
-      onChangeMonth(dateOptions[0].month);
-      if (!eventNameEdited) onChangeEventName(dateOptions[0].eventName);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [occasion, person]);
-
-  const applyDateOption = (option: DateEntry) => {
-    onChangeDate(option.day);
-    onChangeMonth(option.month);
-    onChangeEventName(option.eventName);
-    setEventNameEdited(true);
-  };
+  // Person/date/event lookups (e.g. 20 Safar -> Arbaeen, Imam Husayn) - see useNamedEvents.
+  const { dateOptions, applyDateOption, pickEvent } = useNamedEvents({
+    occasion, person, date, month,
+    setOccasion: onChangeOccasion,
+    setPerson: onChangePerson,
+    setDate: onChangeDate,
+    setMonth: onChangeMonth,
+    setEventName: onChangeEventName,
+  });
 
   const handleSaveClick = () => {
     if (nameMissing) { setError('Please add missing name'); return; }
@@ -115,8 +96,8 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 select-none print:hidden"
-      onClick={onClose}
     >
+      {/* No close on background tap - only the close button closes it, so a stray tap can't lose what was typed. */}
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -127,7 +108,12 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-extrabold text-white">Save to Library</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer p-1">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            title="Close"
+            className="w-8 h-8 shrink-0 rounded-full bg-slate-950 hover:bg-slate-700 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer border border-slate-700/80"
+          >
             <X size={16} />
           </button>
         </div>
@@ -233,7 +219,7 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
                         date === opt.day && month === opt.month ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                       }`}
                     >
-                      {formatDayMonth(opt.day, opt.month)}{opt.eventName ? ` (${opt.eventName})` : ''}
+                      {formatDayMonth(opt.day, opt.month)}{opt.eventName ? ` (${eventLabel(opt.eventName)})` : ''}
                     </button>
                   ))}
                 </div>
@@ -242,18 +228,7 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
 
             <DateFields day={date} onChangeDay={onChangeDate} month={month} onChangeMonth={onChangeMonth} monthRequired />
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Event name (optional)</label>
-              <input
-                value={eventName || ''}
-                onChange={(e) => {
-                  onChangeEventName(e.target.value || undefined);
-                  setEventNameEdited(true);
-                }}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
-                placeholder="e.g. Ashura"
-              />
-            </div>
+            <EventSelect value={eventName} onChange={pickEvent} />
           </div>
         </div>
 

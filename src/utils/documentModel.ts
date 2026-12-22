@@ -76,7 +76,7 @@ export interface RecentDocument {
   person?: string;     // matches a PersonEntry.name from persons.ts
   date?: string;       // day digits only, e.g. "17" or "29/30"
   month?: number;      // Hijri month 1-12 (see HIJRI_MONTHS in hijriDate.ts)
-  eventName?: string;  // e.g. "Ashura" - optional, most poems won't have one
+  eventName?: string;  // a NAMED_EVENTS key from persons.ts (e.g. "arbaeen") - optional
 }
 
 // A poem moved to the Library's Recently Deleted bin. Kept for 30 days
@@ -117,3 +117,25 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   showFooterMonth: false,
   footerMonthLanguage: 'ar'
 };
+
+// Settings that stay on this device and are never synced to the account: zoom is fitted to the
+// screen, line numbers default off on phones, and backups are files saved on this device.
+const DEVICE_ONLY_PREFERENCES: (keyof UserPreferences)[] = ['zoom', 'zoomH', 'zoomP', 'showLineNumbers', 'lastBackupAt'];
+
+// Local time of the last change to the synced settings - compared with the account's copy to
+// decide which side is newer (see the settings sync effects in App.tsx).
+export const SETTINGS_UPDATED_AT_KEY = 'hussayni_settings_updated_at';
+
+export function pickSyncedPreferences(prefs: Partial<UserPreferences>): Partial<UserPreferences> {
+  const out: Partial<UserPreferences> = {};
+  for (const key of Object.keys(prefs).sort() as (keyof UserPreferences)[]) {
+    if (DEVICE_ONLY_PREFERENCES.includes(key) || prefs[key] === undefined) continue;
+    (out as Record<string, unknown>)[key] = prefs[key];
+  }
+  return out;
+}
+
+// Stable (sorted-key) fingerprint of the synced settings, for change detection.
+export function syncedPreferencesKey(prefs: Partial<UserPreferences>): string {
+  return JSON.stringify(pickSyncedPreferences(prefs));
+}
