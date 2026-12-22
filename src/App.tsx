@@ -36,6 +36,7 @@ import { THEMES } from './utils/themes';
 import { getFormattedTimestamp } from './utils/format';
 import { resolveSourceLine, getLineRange } from './utils/sourceLines';
 import { footerLeftText } from './utils/hijriDate';
+import { getPreviewFitZoom } from './utils/fitZoom';
 import { APP_VERSION, DEFAULT_MARKUP } from './constants';
 import { MobileFooterSheet } from './components/MobileFooterSheet';
 import { DesktopFooterToolbar } from './components/DesktopFooterToolbar';
@@ -611,6 +612,35 @@ export default function App() {
     }
     updateStorageUsage();
   }, [preferences]);
+
+  // Auto-fit zoom (the default): keep the preview's pages fitted to the pane's width - on load,
+  // on window/editor resize, on H/P switch and when the mobile Preview tab opens - until the user
+  // zooms by hand with -/+. Pressing the zoom value turns it back on (see the preview toolbars).
+  const hasPages = pages.length > 0;
+  useEffect(() => {
+    if (preferences.zoomAutoFit === false) return;
+    const section = document.getElementById('preview-section');
+    if (!section) return;
+    const headerMode = preferences.outputMode === 'H';
+    const fit = () => {
+      const zoom = getPreviewFitZoom(headerMode);
+      if (zoom === null) return;
+      setPreferences(p => {
+        if (p.zoomAutoFit === false) return p;
+        if ((headerMode ? p.zoomH : p.zoomP) === zoom) return p;
+        return headerMode ? { ...p, zoomH: zoom } : { ...p, zoomP: zoom };
+      });
+    };
+    fit();
+    // Again once the H/P switch animation has mounted the new view.
+    const timer = setTimeout(fit, 250);
+    const observer = new ResizeObserver(fit);
+    observer.observe(section);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [preferences.zoomAutoFit, preferences.outputMode, hasPages, activeTab]);
 
   // Dynamic theme-color meta tag update for Android PWA / status bar and navigation bar sync
   useEffect(() => {
@@ -1491,8 +1521,19 @@ export default function App() {
               leftOffset={editorWidth + 34}
             />
           )}
+          {/* Smooth switch between H (headers) and P (poem pages): the old view fades out, the new
+              one fades and settles in. */}
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={preferences.outputMode === 'H' ? 'H' : 'P'}
+            initial={{ opacity: 0, y: 12, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.985 }}
+            transition={{ duration: 0.1, ease: 'easeOut' }}
+            className="w-full flex-1 flex flex-col items-center print:contents"
+          >
           {(() => {
-            const activeZoom = preferences.outputMode === 'H' 
+            const activeZoom = preferences.outputMode === 'H'
               ? (preferences.zoomH !== undefined ? preferences.zoomH : preferences.zoom)
               : (preferences.zoomP !== undefined ? preferences.zoomP : preferences.zoom);
             return preferences.outputMode === 'H' ? (
@@ -1530,6 +1571,8 @@ export default function App() {
               />
             );
           })()}
+          </motion.div>
+          </AnimatePresence>
 
           {/* Compiling spinner toast if paginating */}
           {isPaginating && (

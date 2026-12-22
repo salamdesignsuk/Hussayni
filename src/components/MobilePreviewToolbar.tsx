@@ -97,20 +97,22 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
       if (p.outputMode === 'H') {
         const curZoom = p.zoomH !== undefined ? p.zoomH : p.zoom;
         const newZoom = Math.min(150, Math.max(20, curZoom + delta * 10));
-        return { ...p, zoomH: newZoom };
+        return { ...p, zoomH: newZoom, zoomAutoFit: false };
       } else {
         const curZoom = p.zoomP !== undefined ? p.zoomP : p.zoom;
         const newZoom = Math.min(150, Math.max(20, curZoom + delta * 10));
-        return { ...p, zoomP: newZoom };
+        return { ...p, zoomP: newZoom, zoomAutoFit: false };
       }
     });
   };
 
-  // Pressing the zoom value fits the pages to the screen's width.
+  // Pressing the zoom value fits the pages to the screen's width and turns auto-fit back on.
   const handleZoomFit = () => {
     const fit = getPreviewFitZoom(isHeaderMode);
-    if (fit === null) return;
-    setPreferences(p => (p.outputMode === 'H' ? { ...p, zoomH: fit } : { ...p, zoomP: fit }));
+    setPreferences(p => {
+      const withFit = fit === null ? p : p.outputMode === 'H' ? { ...p, zoomH: fit } : { ...p, zoomP: fit };
+      return { ...withFit, zoomAutoFit: true };
+    });
   };
 
   // Button display values

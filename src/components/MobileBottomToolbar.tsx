@@ -221,7 +221,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
         <button
           type="button"
           onClick={onClear}
-          className={`w-8 h-8 flex items-center justify-center ${themeClasses.btnBg} hover:bg-rose-950 hover:text-rose-400 active:scale-95 text-slate-400 rounded-xl transition-all cursor-pointer`}
+          className={`w-8 h-8 flex items-center justify-center ${themeClasses.btnBg} hover:bg-rose-950 hover:text-rose-400 active:bg-rose-950 active:text-rose-400 active:scale-95 text-slate-400 rounded-xl transition-all cursor-pointer`}
           title="Clear Editor"
         >
           <Trash2 size={16} />

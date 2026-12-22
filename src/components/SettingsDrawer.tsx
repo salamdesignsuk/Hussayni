@@ -10,7 +10,6 @@ import {
   Upload,
   Wifi,
   WifiOff,
-  FileText,
   Copy,
   ChevronDown,
   BookOpen,
@@ -170,83 +169,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                       <span className="text-xs">{t.name}</span>
                     </button>
                   ))}
-                </div>
-              </div>
-
-              {/* SECTION 4: Page Footers & Numbers */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
-                <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <FileText size={13} className="text-emerald-500" />
-                  <span>Page Footers & Numbers</span>
-                </h4>
-
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <span className="text-xs font-bold text-slate-800">Display Page Numbers</span>
-                  <input 
-                    type="checkbox"
-                    checked={preferences.showPageNumber !== false}
-                    onChange={(e) => setPreferences(p => ({ ...p, showPageNumber: e.target.checked }))}
-                    className="w-4 h-4 text-emerald-600 bg-slate-100 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer"
-                  />
-                </div>
-
-                {/* Footer Font Size */}
-                <div className="flex items-center justify-between py-1">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Footer Font Size</span>
-                    <span className="text-[10px] text-slate-400">Footer text size</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, footerFontSize: Math.max(10, (p.footerFontSize || 14) - 1) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[42px]">
-                      {preferences.footerFontSize || 14}px
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, footerFontSize: Math.min(20, (p.footerFontSize || 14) + 1) }))}
-                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-extrabold flex items-center justify-center transition-all cursor-pointer border border-slate-200 text-sm select-none"
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Numeral Style */}
-                <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Numeral Style</span>
-                    <span className="text-[10px] text-slate-400">Digits used in dates & page numbers</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, useArabicNumerals: false }))}
-                      className={`px-5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                        !preferences.useArabicNumerals
-                          ? 'bg-white text-emerald-700 shadow-2xs border border-slate-200/80'
-                          : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      123
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreferences(p => ({ ...p, useArabicNumerals: true }))}
-                      className={`px-5 py-1.5 rounded-lg text-sm font-extrabold transition-all cursor-pointer ${
-                        preferences.useArabicNumerals
-                          ? 'bg-white text-emerald-700 shadow-2xs border border-slate-200/80'
-                          : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      ١٢٣
-                    </button>
-                  </div>
                 </div>
               </div>
 

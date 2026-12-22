@@ -45,6 +45,7 @@ export interface UserPreferences {
   zoom: number;
   zoomH?: number;
   zoomP?: number;
+  zoomAutoFit?: boolean; // keep the preview fitted to the pane's width (default) until zoomed by hand
   showDebug: boolean;
   showPageNumber: boolean;
   footerFontSize: number;
@@ -120,7 +121,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 
 // Settings that stay on this device and are never synced to the account: zoom is fitted to the
 // screen, line numbers default off on phones, and backups are files saved on this device.
-const DEVICE_ONLY_PREFERENCES: (keyof UserPreferences)[] = ['zoom', 'zoomH', 'zoomP', 'showLineNumbers', 'lastBackupAt'];
+const DEVICE_ONLY_PREFERENCES: (keyof UserPreferences)[] = ['zoom', 'zoomH', 'zoomP', 'zoomAutoFit', 'showLineNumbers', 'lastBackupAt'];
 
 // Local time of the last change to the synced settings - compared with the account's copy to
 // decide which side is newer (see the settings sync effects in App.tsx).
