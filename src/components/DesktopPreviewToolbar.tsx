@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserPreferences } from '../utils/documentModel';
+import { getPreviewFitZoom } from '../utils/fitZoom';
 
 interface DesktopPreviewToolbarProps {
   preferences: UserPreferences;
@@ -113,6 +114,13 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
     });
   };
 
+  // Pressing the zoom value fits the pages to the preview's width.
+  const handleZoomFit = () => {
+    const fit = getPreviewFitZoom(isHeaderMode);
+    if (fit === null) return;
+    setPreferences(p => (p.outputMode === 'H' ? { ...p, zoomH: fit } : { ...p, zoomP: fit }));
+  };
+
   // Display values
   const minSizeBtnValue = `${preferences.minFontSize || 16}`;
   const sizeBtnValue = isHeaderMode 
@@ -129,7 +137,9 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
     popupKey: ActivePopup,
     onIncrease: () => void,
     onDecrease: () => void,
-    displayValue: string
+    displayValue: string,
+    /** When set, the value is a button (e.g. zoom: fit to screen). */
+    onValueClick?: { action: () => void; title: string }
   ) => {
     return (
       <AnimatePresence>
@@ -151,11 +161,24 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
               <Plus size={13} />
             </button>
 
-            <div className="w-full py-1 text-center select-none">
-              <span className="text-[10px] font-black text-emerald-400 tracking-tight leading-none block whitespace-nowrap">
-                {displayValue}
-              </span>
-            </div>
+            {onValueClick ? (
+              <button
+                type="button"
+                onClick={onValueClick.action}
+                className="w-full py-1 text-center select-none cursor-pointer rounded-md hover:bg-slate-800 transition-colors"
+                title={onValueClick.title}
+              >
+                <span className="text-[10px] font-black text-emerald-400 hover:text-emerald-300 tracking-tight leading-none block whitespace-nowrap">
+                  {displayValue}
+                </span>
+              </button>
+            ) : (
+              <div className="w-full py-1 text-center select-none">
+                <span className="text-[10px] font-black text-emerald-400 tracking-tight leading-none block whitespace-nowrap">
+                  {displayValue}
+                </span>
+              </div>
+            )}
 
             <button
               type="button"
@@ -351,7 +374,10 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
             {zoomBtnValue}
           </span>
         </button>
-        {renderVerticalAdjuster('zoom', () => handleZoomChange(1), () => handleZoomChange(-1), zoomBtnValue)}
+        {renderVerticalAdjuster('zoom', () => handleZoomChange(1), () => handleZoomChange(-1), zoomBtnValue, {
+          action: handleZoomFit,
+          title: 'Fit to screen',
+        })}
       </div>
 
       <div className="w-7 h-px bg-slate-800 my-0.5"></div>

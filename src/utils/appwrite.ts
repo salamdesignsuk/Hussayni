@@ -1,16 +1,7 @@
 import { Client, Account } from 'appwrite';
+import { APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID } from './appwriteConfig';
 
-// Empty until a real Appwrite project is created (cloud.appwrite.io or self-hosted): create a
-// Project, enable Google as an OAuth2 provider under Auth > Settings, create a Database and a
-// `poems` Collection matching PoemDoc's fields, then copy the values below into .env. The Sync
-// UI stays visible but disabled until these are set.
-const APPWRITE_ENDPOINT = import.meta.env.VITE_APPWRITE_ENDPOINT || '';
-const APPWRITE_PROJECT_ID = import.meta.env.VITE_APPWRITE_PROJECT_ID || '';
-export const APPWRITE_DATABASE_ID = import.meta.env.VITE_APPWRITE_DATABASE_ID || '';
-export const APPWRITE_COLLECTION_ID = import.meta.env.VITE_APPWRITE_COLLECTION_ID || '';
-
-export const isAppwriteConfigured = (): boolean =>
-  Boolean(APPWRITE_ENDPOINT && APPWRITE_PROJECT_ID && APPWRITE_DATABASE_ID && APPWRITE_COLLECTION_ID);
+export { isAppwriteConfigured, APPWRITE_DATABASE_ID, APPWRITE_COLLECTION_ID } from './appwriteConfig';
 
 let client: Client | null = null;
 

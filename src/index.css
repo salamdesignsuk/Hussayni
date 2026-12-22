@@ -15,6 +15,17 @@ html, body {
     }
   }
 
+  /* Markup editor: the textarea and its colour overlay must always share one size. The class
+     selector outranks the bare textarea rules above. Mobile never goes below 16px (iOS zoom). */
+  .editor-font {
+    font-size: max(16px, var(--editor-font-size, 13px)) !important;
+  }
+  @media (min-width: 640px) {
+    .editor-font {
+      font-size: var(--editor-font-size, 13px) !important;
+    }
+  }
+
   /* Prevent double-tap zoom delay on iOS interactive elements */
   button, a, input, select, textarea {
     touch-action: manipulation;
@@ -226,6 +237,31 @@ html, body {
   flex-direction: column;
   justify-content: space-between;
   direction: rtl;
+}
+
+/* Desktop preview: rendered lines link back to their source line in the editor. Colour only -
+   no padding or borders, so the measured layout is untouched. */
+@media screen {
+  .source-linked [data-src-kind] {
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-color 120ms ease;
+  }
+  /* Neutral hover when colour coding is off... */
+  .source-linked [data-src-kind]:hover {
+    background-color: rgba(100, 116, 139, 0.14);
+  }
+  /* ...and the block's colour-coding colour when it's on (H emerald, B sky, F amber - the same
+     colours as the editor and its H/B/F buttons). */
+  .source-linked.color-coded [data-src-kind="H"]:hover {
+    background-color: rgba(16, 185, 129, 0.16);
+  }
+  .source-linked.color-coded [data-src-kind="B"]:hover {
+    background-color: rgba(14, 165, 233, 0.16);
+  }
+  .source-linked.color-coded [data-src-kind="F"]:hover {
+    background-color: rgba(245, 158, 11, 0.2);
+  }
 }
 
 

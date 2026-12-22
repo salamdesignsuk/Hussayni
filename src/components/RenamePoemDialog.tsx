@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { PERSONS, getDateOptions } from '../utils/persons';
+import { formatDayMonth } from '../utils/hijriDate';
+import type { DateEntry } from '../utils/persons';
+import { DateFields } from './DateFields';
 
 interface RenamePoemDialogProps {
   docName: string;
@@ -9,6 +12,7 @@ interface RenamePoemDialogProps {
   occasion: 'birth' | 'martyrdom' | undefined;
   person: string | undefined;
   date: string | undefined;
+  month: number | undefined;
   eventName: string | undefined;
   onClose: () => void;
   onSave: (
@@ -18,6 +22,7 @@ interface RenamePoemDialogProps {
     newOccasion: 'birth' | 'martyrdom' | undefined,
     newPerson: string | undefined,
     newDate: string | undefined,
+    newMonth: number | undefined,
     newEventName: string | undefined
   ) => void;
 }
@@ -33,6 +38,7 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
   occasion: initialOccasion,
   person: initialPerson,
   date: initialDate,
+  month: initialMonth,
   eventName: initialEventName,
   onClose,
   onSave,
@@ -43,24 +49,30 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
   const [occasion, setOccasion] = useState(initialOccasion);
   const [person, setPerson] = useState(initialPerson);
   const [date, setDate] = useState(initialDate);
+  const [month, setMonth] = useState(initialMonth);
   const [eventName, setEventName] = useState(initialEventName);
-  const [dateEdited, setDateEdited] = useState(false);
   const [eventNameEdited, setEventNameEdited] = useState(false);
 
   const dateOptions = occasion && person ? getDateOptions(person, occasion) : [];
 
+  // Picking a Person (with an Occasion) fills in the day and month - see SaveToLibraryDialog.
+  const lastLookup = useRef(initialDate || initialMonth ? `${initialOccasion}|${initialPerson}` : '');
   useEffect(() => {
+    const key = `${occasion}|${person}`;
+    if (lastLookup.current === key) return;
+    lastLookup.current = key;
     if (dateOptions.length === 1) {
-      if (!dateEdited) setDate(dateOptions[0].date);
+      setDate(dateOptions[0].day);
+      setMonth(dateOptions[0].month);
       if (!eventNameEdited) setEventName(dateOptions[0].eventName);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [occasion, person]);
 
-  const applyDateOption = (option: { date: string; eventName?: string }) => {
-    setDate(option.date);
+  const applyDateOption = (option: DateEntry) => {
+    setDate(option.day);
+    setMonth(option.month);
     setEventName(option.eventName);
-    setDateEdited(true);
     setEventNameEdited(true);
   };
 
@@ -156,32 +168,21 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
                 <div className="space-y-1.5">
                   {dateOptions.map((opt) => (
                     <button
-                      key={opt.date}
+                      key={formatDayMonth(opt.day, opt.month)}
                       type="button"
                       onClick={() => applyDateOption(opt)}
                       className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                        date === opt.date ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        date === opt.day && month === opt.month ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                       }`}
                     >
-                      {opt.date}{opt.eventName ? ` (${opt.eventName})` : ''}
+                      {formatDayMonth(opt.day, opt.month)}{opt.eventName ? ` (${opt.eventName})` : ''}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Date (optional)</label>
-              <input
-                value={date || ''}
-                onChange={(e) => {
-                  setDate(e.target.value || undefined);
-                  setDateEdited(true);
-                }}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
-                placeholder="e.g. 17th Rabi' al-Awwal"
-              />
-            </div>
+            <DateFields day={date} onChangeDay={setDate} month={month} onChangeMonth={setMonth} />
 
             <div>
               <label className="text-[11px] font-bold text-slate-400 mb-1 block">Event name (optional)</label>
@@ -206,7 +207,7 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
             Cancel
           </button>
           <button
-            onClick={() => onSave(name, poet, year, occasion, person, date, eventName)}
+            onClick={() => onSave(name, poet, year, occasion, person, date, month, eventName)}
             className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-lg cursor-pointer transition-colors"
           >
             Save

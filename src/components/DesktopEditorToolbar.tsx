@@ -1,62 +1,82 @@
 import React from 'react';
-import { 
-  Undo2, 
-  Redo2, 
-  Trash2, 
-  MoreHorizontal
+import {
+  Undo2,
+  Redo2,
+  Trash2,
+  Palette
 } from 'lucide-react';
+import { tagButtonColor, colorToggleTitle } from './tagColors';
+import { getSeparator, SeparatorStyle } from '../utils/separators';
 
 interface DesktopEditorToolbarProps {
   onInsertTag: (prefix: string) => void;
   onUndo: () => void;
   onRedo: () => void;
   onClear: () => void;
-  onOpenMore: () => void;
+  onInsertSeparator: () => void;
+  separatorStyle?: SeparatorStyle;
+  colorCoding: boolean;
+  onToggleColorCoding: () => void;
 }
+
+const tagBtn =
+  'w-8 h-8 bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700/80 rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0';
 
 export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
   onInsertTag,
   onUndo,
   onRedo,
   onClear,
-  onOpenMore
+  onInsertSeparator,
+  separatorStyle,
+  colorCoding,
+  onToggleColorCoding
 }) => {
   return (
-    <div 
+    <div
       className="hidden lg:flex w-[calc(100%+1px)] -mr-[1px] z-10 bg-slate-900 border-b border-slate-800 text-slate-100 px-4 py-2 items-center justify-between shadow-md select-none print:hidden shrink-0"
     >
-      {/* Editor Tags Quick Insertion (H, B, F) */}
+      {/* Editor Tags Quick Insertion (H, B, F) + colour-coding toggle */}
       <div className="flex items-center gap-1.5">
+        {(['H', 'B', 'F'] as const).map(tag => (
+          <button
+            key={tag}
+            type="button"
+            onClick={() => onInsertTag(tag)}
+            className={`${tagBtn} ${tagButtonColor(tag, colorCoding)}`}
+            title={`Insert (${tag})`}
+          >
+            {tag}
+          </button>
+        ))}
+
+        {/* L: separator line, style chosen in the footer settings */}
         <button
           type="button"
-          onClick={() => onInsertTag('H')}
-          className="w-8 h-8 bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-400 border border-slate-700/80 rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0"
-          title="Insert (H)"
+          onClick={onInsertSeparator}
+          className={`${tagBtn} text-slate-300`}
+          title={`Insert line (${getSeparator(separatorStyle)})`}
         >
-          H
+          L
         </button>
- 
+
         <button
           type="button"
-          onClick={() => onInsertTag('B')}
-          className="w-8 h-8 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700/80 rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0"
-          title="Insert (B)"
+          onClick={onToggleColorCoding}
+          aria-pressed={colorCoding}
+          className={`w-8 h-8 ml-1 flex items-center justify-center active:scale-95 rounded-xl border transition-all cursor-pointer shrink-0 ${
+            colorCoding
+              ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-400 hover:bg-emerald-500/25'
+              : 'bg-slate-800/80 border-slate-700/60 text-slate-400 hover:bg-slate-700'
+          }`}
+          title={colorToggleTitle(colorCoding)}
         >
-          B
-        </button>
- 
-        <button
-          type="button"
-          onClick={() => onInsertTag('F')}
-          className="w-8 h-8 bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-400 border border-slate-700/80 rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0"
-          title="Insert (F)"
-        >
-          F
+          <Palette size={15} />
         </button>
       </div>
- 
+
       <div className="h-5 w-px bg-slate-800 mx-1"></div>
- 
+
       {/* Undo, Redo, Clear */}
       <div className="flex items-center gap-1.5">
         <button
@@ -67,7 +87,7 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
         >
           <Undo2 size={15} />
         </button>
- 
+
         <button
           type="button"
           onClick={onRedo}
@@ -76,7 +96,7 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
         >
           <Redo2 size={15} />
         </button>
- 
+
         <button
           type="button"
           onClick={onClear}
@@ -86,18 +106,6 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
           <Trash2 size={15} />
         </button>
       </div>
- 
-      <div className="h-5 w-px bg-slate-800 mx-1"></div>
- 
-      {/* More Button (Opens Footer & Settings Sheet - Icon Only) */}
-      <button
-        type="button"
-        onClick={onOpenMore}
-        className="w-8 h-8 flex items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl transition-all cursor-pointer shadow-md active:scale-95 shrink-0"
-        title="More settings and page footers"
-      >
-        <MoreHorizontal size={16} />
-      </button>
 
     </div>
   );

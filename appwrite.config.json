@@ -217,6 +217,15 @@
                     "encrypt": false
                 },
                 {
+                    "key": "month",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "min": 1,
+                    "max": 12,
+                    "default": null
+                },
+                {
                     "key": "eventName",
                     "type": "text",
                     "required": false,

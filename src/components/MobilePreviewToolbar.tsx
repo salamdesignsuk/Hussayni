@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserPreferences } from '../utils/documentModel';
+import { getPreviewFitZoom } from '../utils/fitZoom';
 
 export type ActivePopup = 'none' | 'minSize' | 'size' | 'spacing' | 'zoom';
 
@@ -105,6 +106,13 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
     });
   };
 
+  // Pressing the zoom value fits the pages to the screen's width.
+  const handleZoomFit = () => {
+    const fit = getPreviewFitZoom(isHeaderMode);
+    if (fit === null) return;
+    setPreferences(p => (p.outputMode === 'H' ? { ...p, zoomH: fit } : { ...p, zoomP: fit }));
+  };
+
   // Button display values
   const minSizeBtnValue = `${preferences.minFontSize || 16}`;
   const sizeBtnValue = isHeaderMode 
@@ -181,7 +189,12 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
               <Minus size={15} />
             </button>
 
-            <div className="px-1 min-w-[64px] h-8 flex items-center justify-center text-center overflow-hidden">
+            <div
+              className={`px-1 min-w-[64px] h-8 flex items-center justify-center text-center overflow-hidden ${activePopup === 'zoom' ? 'cursor-pointer rounded-full active:scale-95 transition-transform' : ''}`}
+              {...(activePopup === 'zoom'
+                ? { role: 'button', tabIndex: 0, title: 'Fit to screen', onClick: handleZoomFit }
+                : {})}
+            >
               <AnimatePresence mode="wait">
                 <motion.span
                   key={activePopup}

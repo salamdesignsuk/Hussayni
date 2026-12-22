@@ -59,6 +59,10 @@ export interface UserPreferences {
   backupReminderDays?: number;
   backupReminderEnabled?: boolean;
   errorLogEnabled?: boolean;
+  syntaxHighlight?: boolean; // colour-code H/B/F/P lines in the editor
+  separatorStyle?: 'underscore' | 'plus' | 'star'; // line inserted by the toolbar's L button
+  showFooterMonth?: boolean; // print the poem's Hijri month in the left footer (before the year, if shown)
+  footerMonthLanguage?: 'ar' | 'en'; // footer month name in Arabic (رجب) or English (Rajab)
 }
 
 export interface RecentDocument {
@@ -70,7 +74,8 @@ export interface RecentDocument {
   poetName?: string;   // footer right position
   occasion?: 'birth' | 'martyrdom';
   person?: string;     // matches a PersonEntry.name from persons.ts
-  date?: string;       // day + month text, e.g. "17th Rabi' al-Awwal"
+  date?: string;       // day digits only, e.g. "17" or "29/30"
+  month?: number;      // Hijri month 1-12 (see HIJRI_MONTHS in hijriDate.ts)
   eventName?: string;  // e.g. "Ashura" - optional, most poems won't have one
 }
 
@@ -106,5 +111,9 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   lastBackupAt: null,
   backupReminderDays: 5,
   backupReminderEnabled: true,
-  errorLogEnabled: true
+  errorLogEnabled: true,
+  syntaxHighlight: true,
+  separatorStyle: 'underscore',
+  showFooterMonth: false,
+  footerMonthLanguage: 'ar'
 };

@@ -1,5 +1,6 @@
 export interface DateEntry {
-  date: string;        // day + month text, e.g. "17th Rabi' al-Awwal"
+  day: string;         // day digits, e.g. "17" or "29/30"
+  month: number;       // Hijri month 1-12 (see HIJRI_MONTHS in hijriDate.ts)
   eventName?: string;  // e.g. "Ashura" - only set when a specific historical name is known
 }
 
@@ -9,25 +10,27 @@ export interface PersonEntry {
   martyrdomDates?: DateEntry[];
 }
 
+// Months: 1 Muharram, 2 Safar, 3 Rabi' al-Awwal, 4 Rabi' al-Thani, 5 Jumada al-Awwal,
+// 6 Jumada al-Thani, 7 Rajab, 8 Sha'ban, 9 Ramadan, 10 Shawwal, 11 Dhu al-Qa'dah, 12 Dhu al-Hijjah.
 export const PERSONS: PersonEntry[] = [
-  { name: "Prophet Muhammad (ص)", birthDates: [{ date: "17th Rabi' al-Awwal" }], martyrdomDates: [{ date: "28th Safar" }] },
-  { name: "Sayeda Fatima Al-Zahra (ع)", birthDates: [{ date: "20th Jumada al-Thani" }], martyrdomDates: [
-    { date: "8th Rabi' al-Thani" },
-    { date: "13th Jumada al-Awwal" },
-    { date: "3rd Jumada al-Thani" },
+  { name: "Prophet Muhammad (ص)", birthDates: [{ day: '17', month: 3 }], martyrdomDates: [{ day: '28', month: 2 }] },
+  { name: "Sayeda Fatima Al-Zahra (ع)", birthDates: [{ day: '20', month: 6 }], martyrdomDates: [
+    { day: '8', month: 4 },
+    { day: '13', month: 5 },
+    { day: '3', month: 6 },
   ] },
-  { name: "Imam Ali ibn Abi Talib (ع)", birthDates: [{ date: "13th Rajab" }], martyrdomDates: [{ date: "21st Ramadan" }] },
-  { name: "Imam Hasan al-Mujtaba (ع)", birthDates: [{ date: "15th Ramadan" }], martyrdomDates: [{ date: "28th Safar" }] },
-  { name: "Imam Husayn Sayyid al-Shuhada (ع)", birthDates: [{ date: "3rd Sha'ban" }], martyrdomDates: [{ date: "10th Muharram", eventName: "Ashura" }] },
-  { name: "Imam Ali Zayn al-Abidin (ع)", birthDates: [{ date: "5th Sha'ban" }], martyrdomDates: [{ date: "25th Muharram" }] },
-  { name: "Imam Muhammad al-Baqir (ع)", birthDates: [{ date: "1st Rajab" }], martyrdomDates: [{ date: "7th Dhu al-Hijjah" }] },
-  { name: "Imam Ja'far al-Sadiq (ع)", birthDates: [{ date: "17th Rabi' al-Awwal" }], martyrdomDates: [{ date: "25th Shawwal" }] },
-  { name: "Imam Musa al-Kazim (ع)", birthDates: [{ date: "7th Safar" }], martyrdomDates: [{ date: "25th Rajab" }] },
-  { name: "Imam Ali al-Rida (ع)", birthDates: [{ date: "11th Dhu al-Qa'dah" }], martyrdomDates: [{ date: "29th/30th Safar" }] },
-  { name: "Imam Muhammad al-Jawad (ع)", birthDates: [{ date: "10th Rajab" }], martyrdomDates: [{ date: "29th Dhu al-Qa'dah" }] },
-  { name: "Imam Ali al-Hadi (ع)", birthDates: [{ date: "2nd/5th Rajab" }], martyrdomDates: [{ date: "3rd Rajab" }] },
-  { name: "Imam Hasan al-Askari (ع)", birthDates: [{ date: "8th Rabi' al-Thani" }], martyrdomDates: [{ date: "8th Rabi' al-Awwal" }] },
-  { name: "Imam Muhammad al-Mahdi (عج)", birthDates: [{ date: "15th Sha'ban" }] },
+  { name: "Imam Ali ibn Abi Talib (ع)", birthDates: [{ day: '13', month: 7 }], martyrdomDates: [{ day: '21', month: 9 }] },
+  { name: "Imam Hasan al-Mujtaba (ع)", birthDates: [{ day: '15', month: 9 }], martyrdomDates: [{ day: '28', month: 2 }] },
+  { name: "Imam Husayn Sayyid al-Shuhada (ع)", birthDates: [{ day: '3', month: 8 }], martyrdomDates: [{ day: '10', month: 1, eventName: "Ashura" }] },
+  { name: "Imam Ali Zayn al-Abidin (ع)", birthDates: [{ day: '5', month: 8 }], martyrdomDates: [{ day: '25', month: 1 }] },
+  { name: "Imam Muhammad al-Baqir (ع)", birthDates: [{ day: '1', month: 7 }], martyrdomDates: [{ day: '7', month: 12 }] },
+  { name: "Imam Ja'far al-Sadiq (ع)", birthDates: [{ day: '17', month: 3 }], martyrdomDates: [{ day: '25', month: 10 }] },
+  { name: "Imam Musa al-Kazim (ع)", birthDates: [{ day: '7', month: 2 }], martyrdomDates: [{ day: '25', month: 7 }] },
+  { name: "Imam Ali al-Rida (ع)", birthDates: [{ day: '11', month: 11 }], martyrdomDates: [{ day: '29/30', month: 2 }] },
+  { name: "Imam Muhammad al-Jawad (ع)", birthDates: [{ day: '10', month: 7 }], martyrdomDates: [{ day: '29', month: 11 }] },
+  { name: "Imam Ali al-Hadi (ع)", birthDates: [{ day: '2/5', month: 7 }], martyrdomDates: [{ day: '3', month: 7 }] },
+  { name: "Imam Hasan al-Askari (ع)", birthDates: [{ day: '8', month: 4 }], martyrdomDates: [{ day: '8', month: 3 }] },
+  { name: "Imam Muhammad al-Mahdi (عج)", birthDates: [{ day: '15', month: 8 }] },
 ];
 
 export function getDateOptions(personName: string, occasion: 'birth' | 'martyrdom'): DateEntry[] {

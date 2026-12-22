@@ -3,6 +3,10 @@ import { Download } from 'lucide-react';
 import { ParsedPage } from './documentModel';
 import { exportSingleHeaderImage } from './imageExporter';
 import { formatNumeral } from './numerals';
+import { SourceClick } from './sourceLines';
+import { isSeparatorLine } from './separators';
+
+export type { SourceClick } from './sourceLines';
 
 interface A4PageProps {
   page: ParsedPage;
@@ -107,11 +111,14 @@ export const A4Page: React.FC<A4PageProps> = ({
         {/* Content Centered Block */}
         <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 0, padding: 0 }}>
           {page.headerText && page.headerText.split('\n').map((lineText, idx) => (
-            <h2 
+            <h2
               key={idx}
-              className="font-bold text-black text-center shrink-0 w-full" 
-              style={{ 
-                fontSize: `${page.fontSize}pt`, 
+              data-src-kind="H"
+              data-src-line={page.pairs[0]?.bodyLineIndex ?? 0}
+              className="font-bold text-black text-center shrink-0 w-full"
+              style={{
+                fontSize: `${page.fontSize}pt`,
+                ...(isSeparatorLine(lineText) ? { fontWeight: 'normal' } : {}),
                 lineHeight: 1.3, 
                 margin: 0, 
                 padding: 0 
@@ -148,7 +155,9 @@ export const A4Page: React.FC<A4PageProps> = ({
               {/* Body block - line-height scales with paragraph spacing */}
               {pair.body.split('\n').map((lineText, idx) => (
                 <p
-                   key={idx}
+                  key={idx}
+                  data-src-kind="B"
+                  data-src-line={pair.bodyLineIndex}
                   className="text-black text-center"
                   style={{
                     fontSize: `${page.fontSize}pt`,
@@ -176,11 +185,15 @@ export const A4Page: React.FC<A4PageProps> = ({
 
               {/* Connected footer block */}
               {pair.footer && pair.footer.split('\n').map((lineText, idx) => (
-                <p 
+                <p
                   key={idx}
+                  data-src-kind="F"
+                  data-src-line={pair.footerLineIndex}
                   className="font-bold text-black text-center pt-1 w-full mx-auto"
-                  style={{ 
-                    fontSize: `${page.fontSize}pt`, 
+                  style={{
+                    fontSize: `${page.fontSize}pt`,
+                    // Separator lines (L) are never bold - same weight as body text.
+                    ...(isSeparatorLine(lineText) ? { fontWeight: 'normal' } : {}),
                     lineHeight: 1.3, 
                     margin: 0 
                   }}
@@ -249,6 +262,10 @@ interface DocumentRendererProps {
   footerFontSize?: number;
   useArabicNumerals?: boolean;
   paragraphSpacing?: number;
+  /** When set, rendered lines become clickable and report which source block they came from. */
+  onSourceClick?: (click: SourceClick) => void;
+  /** Colour-code the hover highlight of clickable lines by block (H/B/F), like the editor. */
+  colorCoded?: boolean;
 }
 
 /**
@@ -263,12 +280,30 @@ export const DocumentRenderer: React.FC<DocumentRendererProps> = ({
   showPageNumber = true,
   footerFontSize = 14,
   useArabicNumerals = false,
-  paragraphSpacing = 1.0
+  paragraphSpacing = 1.0,
+  onSourceClick,
+  colorCoded = false
 }) => {
+  const handleClick = onSourceClick
+    ? (e: React.MouseEvent<HTMLDivElement>) => {
+        // Don't hijack a click that finished selecting text to copy.
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed) return;
+        const el = (e.target as HTMLElement).closest<HTMLElement>('[data-src-kind]');
+        if (!el) return;
+        onSourceClick({
+          kind: el.dataset.srcKind as SourceClick['kind'],
+          anchorLine: Number(el.dataset.srcLine) || 0,
+          text: el.textContent || ''
+        });
+      }
+    : undefined;
+
   return (
-    <div 
+    <div
       id="print-container"
-      className="flex flex-col items-center gap-6 print:gap-0"
+      onClick={handleClick}
+      className={`flex flex-col items-center gap-6 print:gap-0 ${onSourceClick ? 'source-linked' : ''} ${onSourceClick && colorCoded ? 'color-coded' : ''}`}
       style={{
         transform: `scale(${zoom / 100})`,
         transformOrigin: 'top center',

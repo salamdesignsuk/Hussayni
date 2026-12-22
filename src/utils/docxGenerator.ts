@@ -1,5 +1,6 @@
 import { Document, Packer, Paragraph, TextRun, AlignmentType, Footer, TabStopType, PageNumber } from "docx";
 import { ParsedPage } from "./documentModel";
+import { isSeparatorLine } from "./separators";
 
 /**
  * Generates a Microsoft Word (.docx) document containing the exact paginated
@@ -42,7 +43,7 @@ export async function generateDocxBlob(
             children: [
               new TextRun({
                 text: line,
-                bold: true,
+                bold: !isSeparatorLine(line), // separator lines (L) are never bold
                 size: fontSizeHalfPoints,
                 font: "Arial",
                 color: "000000",
@@ -99,7 +100,7 @@ export async function generateDocxBlob(
               children: [
                 new TextRun({
                   text: line,
-                  bold: true,
+                  bold: !isSeparatorLine(line), // separator lines (L) are never bold
                   size: fontSizeHalfPoints,
                   font: "Arial",
                   color: "000000",

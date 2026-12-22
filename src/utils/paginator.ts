@@ -1,5 +1,6 @@
 import { DocumentItem, ParsedPage, BodyFooterPair, UserPreferences, DEFAULT_PREFERENCES, ValidationError } from './documentModel';
 import { PAGE } from './pageConfig';
+import { isSeparatorLine } from './separators';
 
 export interface PaginationResult {
   pages: ParsedPage[];
@@ -92,8 +93,10 @@ export async function paginateDocument(
       return lines.map((lineText, idx) => {
         const currentLineNum = lineIndex + idx;
         const lineContent = lineText.trim() === '' ? '&nbsp;' : lineText;
+        // Separator lines (L) are never bold, even in a header/footer - same as the renderer.
+        const bold = isBold && !isSeparatorLine(lineText);
         return `
-          <p class="hussayni-para" data-line="${currentLineNum}" style="font-family: Arial, sans-serif; font-size: ${fontSize}pt; line-height: ${lineHeight}; font-weight: ${isBold ? 'bold' : 'normal'}; margin: 0; padding: 0; text-align: center; color: ${color}; direction: rtl; white-space: nowrap; overflow: visible; width: 100%;">
+          <p class="hussayni-para" data-line="${currentLineNum}" style="font-family: Arial, sans-serif; font-size: ${fontSize}pt; line-height: ${lineHeight}; font-weight: ${bold ? 'bold' : 'normal'}; margin: 0; padding: 0; text-align: center; color: ${color}; direction: rtl; white-space: nowrap; overflow: visible; width: 100%;">
             <span class="hussayni-line-span" style="display: inline-block; white-space: nowrap;">${lineContent}</span>
           </p>
         `;

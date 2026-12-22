@@ -1,39 +1,128 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Calendar, 
+  Calendar,
+  CalendarDays,
   Feather,
   Trash2,
   X,
   Minus,
   Plus,
   Hash,
-  Type
+  Type,
+  Languages,
+  SeparatorHorizontal
 } from 'lucide-react';
+import { SEPARATORS, SEPARATOR_SHORT, SEPARATOR_STYLES } from '../utils/separators';
 import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { UserPreferences } from '../utils/documentModel';
 import { formatNumeral } from '../utils/numerals';
+import { CURRENT_HIJRI_YEAR, CURRENT_HIJRI_MONTH } from '../utils/hijri';
+import { HIJRI_MONTHS, MonthLanguage, monthName } from '../utils/hijriDate';
 
 interface MobileFooterSheetProps {
   isOpen: boolean;
   onClose: () => void;
   yearText: string;
   setYearText: (val: string) => void;
+  /** The poem's Hijri month (1-12), shared with the Save dialog. */
+  month: number | undefined;
+  setMonth: (val: number | undefined) => void;
   poetNameText: string;
   setPoetNameText: (val: string) => void;
   preferences?: UserPreferences;
   setPreferences?: React.Dispatch<React.SetStateAction<UserPreferences>>;
 }
 
-export const HIJRI_YEARS = [
-  '1444',
-  '1445',
-  '1446',
-  '1447',
-  '1448',
-  '1449',
-  '1450',
-  '1451',
-  '1452'
+/** Shared enable/disable + remembered-year logic for the footer controls (mobile sheet & desktop bar). */
+export const useFooterToggles = (
+  yearText: string,
+  setYearText: (val: string) => void,
+  poetNameText: string,
+  setPoetNameText: (val: string) => void
+) => {
+  const [leftEnabled, setLeftEnabled] = useState<boolean>(yearText.trim() !== '');
+  const [rightEnabled, setRightEnabled] = useState<boolean>(poetNameText.trim() !== '');
+  const [selectedYear, setSelectedYear] = useState<string>(yearText || CURRENT_HIJRI_YEAR);
+
+  useEffect(() => {
+    if (yearText) {
+      setLeftEnabled(true);
+      setSelectedYear(yearText);
+    } else {
+      setLeftEnabled(false);
+    }
+  }, [yearText]);
+
+  useEffect(() => {
+    setRightEnabled(!!poetNameText);
+  }, [poetNameText]);
+
+  const handleApplyYear = (year: string) => {
+    setSelectedYear(year);
+    if (leftEnabled) {
+      setYearText(year);
+    }
+  };
+
+  const toggleLeftFooter = (enabled: boolean) => {
+    setLeftEnabled(enabled);
+    setYearText(enabled ? (selectedYear || CURRENT_HIJRI_YEAR) : '');
+  };
+
+  const toggleRightFooter = (enabled: boolean) => {
+    setRightEnabled(enabled);
+    if (!enabled) {
+      setPoetNameText('');
+    }
+  };
+
+  return { leftEnabled, rightEnabled, selectedYear, handleApplyYear, toggleLeftFooter, toggleRightFooter };
+};
+
+/**
+ * Footer month controls (mobile sheet & desktop bar). The month is the poem's own month (the
+ * same one the Save dialog sets); preferences decide whether it's printed in the left footer -
+ * independently of the year - and whether in Arabic (رجب) or English (Rajab).
+ */
+export const useFooterMonth = (
+  month: number | undefined,
+  setMonth: (val: number | undefined) => void,
+  preferences: UserPreferences | undefined,
+  setPreferences: React.Dispatch<React.SetStateAction<UserPreferences>> | undefined
+) => {
+  const monthEnabled = !!preferences?.showFooterMonth;
+  const language: MonthLanguage = preferences?.footerMonthLanguage === 'en' ? 'en' : 'ar';
+
+  // Steps through the 12 months, wrapping around Dhu al-Hijjah <-> Muharram.
+  const changeMonth = (delta: number) => {
+    const base = month || CURRENT_HIJRI_MONTH;
+    setMonth(((base - 1 + delta + 12) % 12) + 1);
+  };
+
+  const toggleMonth = (enabled: boolean) => {
+    setPreferences?.(p => ({ ...p, showFooterMonth: enabled }));
+    if (enabled && !month) setMonth(CURRENT_HIJRI_MONTH);
+  };
+
+  const setLanguage = (lang: MonthLanguage) => setPreferences?.(p => ({ ...p, footerMonthLanguage: lang }));
+
+  return {
+    monthEnabled,
+    language,
+    setLanguage,
+    // The name as it will print, and the other language's name as a hint.
+    shownName: monthName(month, language),
+    otherName: monthName(month, language === 'en' ? 'ar' : 'en'),
+    changeMonth,
+    toggleMonth,
+    resetMonth: () => setMonth(CURRENT_HIJRI_MONTH),
+  };
+};
+
+/** Switch options for the footer month language - a letter each; the tooltip shows an example. */
+export const MONTH_LANGUAGE_OPTIONS: { value: MonthLanguage; label: string; title: string }[] = [
+  { value: 'en', label: 'A', title: `English month name (${HIJRI_MONTHS[6].label})` },
+  { value: 'ar', label: 'أ', title: `Arabic month name (${HIJRI_MONTHS[6].arabic})` },
 ];
 
 export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
@@ -41,13 +130,17 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
   onClose,
   yearText,
   setYearText,
+  month,
+  setMonth,
   poetNameText,
   setPoetNameText,
   preferences,
   setPreferences
 }) => {
-  const [leftEnabled, setLeftEnabled] = useState<boolean>(yearText.trim() !== '');
-  const [rightEnabled, setRightEnabled] = useState<boolean>(poetNameText.trim() !== '');
+  const { leftEnabled, rightEnabled, selectedYear, handleApplyYear, toggleLeftFooter, toggleRightFooter } =
+    useFooterToggles(yearText, setYearText, poetNameText, setPoetNameText);
+  const { monthEnabled, language, setLanguage, shownName, otherName, changeMonth, toggleMonth, resetMonth } =
+    useFooterMonth(month, setMonth, preferences, setPreferences);
 
   const currentTheme = preferences?.theme || 'slate';
   const sheetTheme = {
@@ -100,48 +193,6 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
       borderAccent: 'border-neutral-800/40',
     }
   }[currentTheme];
-
-  const [selectedYear, setSelectedYear] = useState<string>(yearText || '1447');
-
-  useEffect(() => {
-    if (yearText) {
-      setLeftEnabled(true);
-      setSelectedYear(yearText);
-    } else {
-      setLeftEnabled(false);
-    }
-  }, [yearText]);
-
-  useEffect(() => {
-    if (poetNameText) {
-      setRightEnabled(true);
-    } else {
-      setRightEnabled(false);
-    }
-  }, [poetNameText]);
-
-  const handleApplyYear = (year: string) => {
-    setSelectedYear(year);
-    if (leftEnabled) {
-      setYearText(year);
-    }
-  };
-
-  const toggleLeftFooter = (enabled: boolean) => {
-    setLeftEnabled(enabled);
-    if (enabled) {
-      setYearText(selectedYear || '1447');
-    } else {
-      setYearText('');
-    }
-  };
-
-  const toggleRightFooter = (enabled: boolean) => {
-    setRightEnabled(enabled);
-    if (!enabled) {
-      setPoetNameText('');
-    }
-  };
 
   const dragControls = useDragControls();
 
@@ -225,7 +276,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              const numericYear = parseInt(selectedYear) || 1447;
+                              const numericYear = parseInt(selectedYear) || parseInt(CURRENT_HIJRI_YEAR);
                               const newYear = Math.max(1300, numericYear - 1);
                               handleApplyYear(newYear.toString());
                             }}
@@ -237,9 +288,9 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => handleApplyYear('1447')}
+                            onClick={() => handleApplyYear(CURRENT_HIJRI_YEAR)}
                             className={`${preferences?.useArabicNumerals ? 'text-sm sm:text-base' : 'text-[11px] sm:text-xs'} font-extrabold text-emerald-400 hover:text-emerald-300 active:scale-95 text-center flex-1 truncate transition-all cursor-pointer`}
-                            title="Reset to current year (1447)"
+                            title={`Reset to current year (${CURRENT_HIJRI_YEAR})`}
                           >
                             {formatNumeral(selectedYear, preferences?.useArabicNumerals)}
                           </button>
@@ -247,7 +298,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              const numericYear = parseInt(selectedYear) || 1447;
+                              const numericYear = parseInt(selectedYear) || parseInt(CURRENT_HIJRI_YEAR);
                               const newYear = Math.min(1600, numericYear + 1);
                               handleApplyYear(newYear.toString());
                             }}
@@ -330,6 +381,87 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                   )}
                 </div>
 
+                {/* FULL WIDTH: Month (left footer) - on its own switch, independent of the year */}
+                <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-2 space-y-2.5`}>
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <CalendarDays size={14} className="text-emerald-400 shrink-0" />
+                      <span className="font-bold text-xs sm:text-sm truncate">Month (left)</span>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0" title="Show the month in the left footer">
+                      <input
+                        type="checkbox"
+                        checked={monthEnabled}
+                        onChange={(e) => toggleMonth(e.target.checked)}
+                        aria-label="Show month in footer"
+                        className="sr-only peer"
+                      />
+                      <div className="w-7 h-3.5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[1px] after:left-[1px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                  </div>
+                  {monthEnabled && (
+                    <div className={`flex items-center gap-2 pt-2 border-t ${sheetTheme.borderAccent}`}>
+                      {/* - month + */}
+                      <div className={`flex-1 min-w-0 flex items-center justify-between gap-1 ${sheetTheme.controlBg} rounded-xl p-1`}>
+                        <button
+                          type="button"
+                          onClick={() => changeMonth(-1)}
+                          className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
+                          title="Previous Month"
+                        >
+                          <Minus size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={resetMonth}
+                          className="flex-1 min-w-0 flex flex-col items-center leading-tight text-emerald-400 hover:text-emerald-300 active:scale-95 transition-all cursor-pointer"
+                          title={`Reset to current month (${HIJRI_MONTHS[CURRENT_HIJRI_MONTH - 1].label})`}
+                        >
+                          <span className="text-xs font-extrabold truncate max-w-full" dir="auto">{shownName || '—'}</span>
+                          <span className="text-[9px] font-semibold opacity-70 truncate max-w-full" dir="auto">{otherName}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => changeMonth(1)}
+                          className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
+                          title="Next Month"
+                        >
+                          <Plus size={13} />
+                        </button>
+                      </div>
+                      {/* Arabic / English name - sliding pill like the numeral switch */}
+                      <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label="Month language">
+                        {MONTH_LANGUAGE_OPTIONS.map(({ value, label, title }) => {
+                          const selected = language === value;
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => setLanguage(value)}
+                              aria-pressed={selected}
+                              title={title}
+                              className="relative w-9 h-8 rounded-lg flex items-center justify-center cursor-pointer overflow-hidden"
+                            >
+                              {selected && (
+                                <motion.div
+                                  layoutId="mobileMonthLanguageBg"
+                                  className="absolute inset-0 bg-emerald-500 z-0 rounded-lg"
+                                  transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+                                />
+                              )}
+                              <span className={`relative z-10 font-black leading-none text-sm ${
+                                selected ? 'text-slate-950' : 'text-slate-400'
+                              }`}>
+                                {label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* COLUMN 1 (ROW 2): Display Page Numbers */}
                 <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-1 h-[56px] flex items-center justify-between`}>
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -387,6 +519,81 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                     >
                       <Plus size={11} />
                     </button>
+                  </div>
+                </div>
+
+                {/* ROW 3 (FULL WIDTH): Numeral Style - same preference as Settings, horizontal switch */}
+                <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-2 h-[56px] flex items-center justify-between`}>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Languages size={14} className="text-emerald-400 shrink-0" />
+                    <span className="font-bold text-xs sm:text-sm truncate">Numeral Style</span>
+                  </div>
+                  {/* Sliding pill, same style as the desktop H/P switch, laid out horizontally */}
+                  <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label="Numeral style">
+                    {([
+                      { arabic: false, label: '123' },
+                      { arabic: true, label: '١٢٣' },
+                    ] as const).map(({ arabic, label }) => {
+                      const selected = !!preferences?.useArabicNumerals === arabic;
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => setPreferences?.(p => ({ ...p, useArabicNumerals: arabic }))}
+                          aria-pressed={selected}
+                          className="relative w-12 h-7 rounded-lg flex items-center justify-center cursor-pointer overflow-hidden"
+                        >
+                          {selected && (
+                            <motion.div
+                              layoutId="mobileNumeralStyleBg"
+                              className="absolute inset-0 bg-emerald-500 z-0 rounded-lg"
+                              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+                            />
+                          )}
+                          <span className={`relative z-10 font-black leading-none ${arabic ? 'text-sm' : 'text-[11px]'} ${
+                            selected ? 'text-slate-950' : 'text-slate-400'
+                          }`}>
+                            {label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* ROW 4 (FULL WIDTH): Line Style - the separator the editor's L button inserts */}
+                <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-2 h-[56px] flex items-center justify-between`}>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <SeparatorHorizontal size={14} className="text-emerald-400 shrink-0" />
+                    <span className="font-bold text-xs sm:text-sm truncate">Line Style</span>
+                  </div>
+                  <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label="Line style">
+                    {SEPARATOR_STYLES.map(style => {
+                      const selected = (preferences?.separatorStyle ?? 'underscore') === style;
+                      return (
+                        <button
+                          key={style}
+                          type="button"
+                          onClick={() => setPreferences?.(p => ({ ...p, separatorStyle: style }))}
+                          aria-pressed={selected}
+                          title={`Line style: ${SEPARATORS[style]}`}
+                          className="relative w-12 h-7 rounded-lg flex items-center justify-center cursor-pointer overflow-hidden"
+                        >
+                          {selected && (
+                            <motion.div
+                              layoutId="mobileSeparatorStyleBg"
+                              className="absolute inset-0 bg-emerald-500 z-0 rounded-lg"
+                              transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+                            />
+                          )}
+                          <span className={`relative z-10 font-mono font-black text-xs leading-none tracking-tighter ${
+                            selected ? 'text-slate-950' : 'text-slate-400'
+                          }`}>
+                            {SEPARATOR_SHORT[style]}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

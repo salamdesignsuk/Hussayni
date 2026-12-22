@@ -1,7 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { PERSONS, getDateOptions } from '../utils/persons';
+import { formatDayMonth } from '../utils/hijriDate';
+import type { DateEntry } from '../utils/persons';
+import { DateFields } from './DateFields';
+import { CURRENT_HIJRI_YEAR } from '../utils/hijri';
+
+const stepBtn =
+  'w-8 h-8 shrink-0 rounded-full bg-slate-900 hover:bg-slate-700 active:scale-90 active:bg-emerald-500 active:text-slate-950 text-white flex items-center justify-center transition-all cursor-pointer border border-slate-700/80';
 
 interface SaveToLibraryDialogProps {
   docName: string;
@@ -16,6 +23,8 @@ interface SaveToLibraryDialogProps {
   onChangePerson: (v: string | undefined) => void;
   date: string | undefined;
   onChangeDate: (v: string | undefined) => void;
+  month: number | undefined;
+  onChangeMonth: (v: number | undefined) => void;
   eventName: string | undefined;
   onChangeEventName: (v: string | undefined) => void;
   onClose: () => void;
@@ -36,6 +45,8 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
   onChangePerson,
   date,
   onChangeDate,
+  month,
+  onChangeMonth,
   eventName,
   onChangeEventName,
   onClose,
@@ -43,30 +54,37 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
   onSaveComplete,
 }) => {
   const [error, setError] = useState('');
-  const [dateEdited, setDateEdited] = useState(false);
   const [eventNameEdited, setEventNameEdited] = useState(false);
 
   const nameMissing = !docName.trim();
   const yearMissing = !yearText.trim();
   const poetMissing = !poetName.trim();
+  const monthMissing = !month;
 
   const dateOptions = occasion && person ? getDateOptions(person, occasion) : [];
 
-  // Auto-fill Date/Event name from the Occasion+Person lookup, but only while the user hasn't
-  // manually edited either - and only when there's exactly one matching date (when there are
-  // several, e.g. Al-Zahra's martyrdom, the user picks one from the list below instead).
+  // Picking a Person (with an Occasion) fills in the day and month from the lookup - only when
+  // there's exactly one matching date (when there are several, e.g. Al-Zahra's martyrdom, the
+  // user picks one from the list below instead). The event name is only filled while the user
+  // hasn't typed their own.
+  // Opening the dialog doesn't count as a change, so a date already set is kept.
+  const lastLookup = useRef(date || month ? `${occasion}|${person}` : '');
   useEffect(() => {
+    const key = `${occasion}|${person}`;
+    if (lastLookup.current === key) return;
+    lastLookup.current = key;
     if (dateOptions.length === 1) {
-      if (!dateEdited) onChangeDate(dateOptions[0].date);
+      onChangeDate(dateOptions[0].day);
+      onChangeMonth(dateOptions[0].month);
       if (!eventNameEdited) onChangeEventName(dateOptions[0].eventName);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [occasion, person]);
 
-  const applyDateOption = (option: { date: string; eventName?: string }) => {
-    onChangeDate(option.date);
+  const applyDateOption = (option: DateEntry) => {
+    onChangeDate(option.day);
+    onChangeMonth(option.month);
     onChangeEventName(option.eventName);
-    setDateEdited(true);
     setEventNameEdited(true);
   };
 
@@ -74,8 +92,15 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
     if (nameMissing) { setError('Please add missing name'); return; }
     if (yearMissing) { setError('Please add missing year'); return; }
     if (poetMissing) { setError('Please add missing poet'); return; }
+    if (monthMissing) { setError('Please add missing month'); return; }
     setError('');
     onSaveComplete();
+  };
+
+  // Same range and reset behaviour as the footer year stepper.
+  const changeYear = (delta: number) => {
+    const numericYear = parseInt(yearText) || parseInt(CURRENT_HIJRI_YEAR);
+    onChangeYear(Math.min(1600, Math.max(1300, numericYear + delta)).toString());
   };
 
   const fieldClass = (missing: boolean) =>
@@ -134,12 +159,24 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
             <label className="text-[11px] font-bold text-slate-400 mb-1 block">
               Year{yearMissing && <span className="text-rose-400"> (missing)</span>}
             </label>
-            <input
-              value={yearText}
-              onChange={(e) => onChangeYear(e.target.value)}
-              className={fieldClass(yearMissing)}
-              placeholder="Year"
-            />
+            <div className={`flex items-center gap-2 bg-slate-800 border rounded-lg p-1 ${yearMissing ? 'border-rose-500' : 'border-slate-700'}`}>
+              <button type="button" onClick={() => changeYear(-1)} className={stepBtn} title="Previous year" aria-label="Previous year">
+                <Minus size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeYear(CURRENT_HIJRI_YEAR)}
+                className={`flex-1 py-1 text-center text-sm font-black tabular-nums cursor-pointer rounded-md hover:bg-slate-700/60 transition-colors ${
+                  yearMissing ? 'text-slate-500' : 'text-emerald-400'
+                }`}
+                title={`Reset to current year (${CURRENT_HIJRI_YEAR})`}
+              >
+                {yearMissing ? 'Set year' : yearText}
+              </button>
+              <button type="button" onClick={() => changeYear(1)} className={stepBtn} title="Next year" aria-label="Next year">
+                <Plus size={14} />
+              </button>
+            </div>
           </div>
 
           <div className="pt-2 border-t border-slate-800 space-y-3">
@@ -189,32 +226,21 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
                 <div className="space-y-1.5">
                   {dateOptions.map((opt) => (
                     <button
-                      key={opt.date}
+                      key={formatDayMonth(opt.day, opt.month)}
                       type="button"
                       onClick={() => applyDateOption(opt)}
                       className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                        date === opt.date ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        date === opt.day && month === opt.month ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                       }`}
                     >
-                      {opt.date}{opt.eventName ? ` (${opt.eventName})` : ''}
+                      {formatDayMonth(opt.day, opt.month)}{opt.eventName ? ` (${opt.eventName})` : ''}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            <div>
-              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Date (optional)</label>
-              <input
-                value={date || ''}
-                onChange={(e) => {
-                  onChangeDate(e.target.value || undefined);
-                  setDateEdited(true);
-                }}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
-                placeholder="e.g. 17th Rabi' al-Awwal"
-              />
-            </div>
+            <DateFields day={date} onChangeDay={onChangeDate} month={month} onChangeMonth={onChangeMonth} monthRequired />
 
             <div>
               <label className="text-[11px] font-bold text-slate-400 mb-1 block">Event name (optional)</label>

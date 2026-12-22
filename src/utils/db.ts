@@ -2,6 +2,7 @@ import { createRxDatabase, addRxPlugin, RxDatabase, RxCollection, RxJsonSchema, 
 import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
 import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema';
 import { RecentDocument, DeletedDocument } from './documentModel';
+import { getDateOptions } from './persons';
 
 addRxPlugin(RxDBMigrationSchemaPlugin);
 
@@ -61,7 +62,8 @@ export interface PoemDoc {
   poetName?: string;
   occasion?: 'birth' | 'martyrdom';
   person?: string;
-  date?: string;
+  date?: string;   // day digits only, e.g. "10" or "29/30"
+  month?: number;  // Hijri month 1-12
   eventName?: string;
   userId?: string;
   status: PoemStatus;
@@ -71,7 +73,7 @@ export interface PoemDoc {
 }
 
 const poemSchema: RxJsonSchema<PoemDoc> = {
-  version: 1,
+  version: 3,
   primaryKey: 'id',
   type: 'object',
   properties: {
@@ -84,6 +86,7 @@ const poemSchema: RxJsonSchema<PoemDoc> = {
     occasion: { type: 'string', enum: ['birth', 'martyrdom'], maxLength: 10 },
     person: { type: 'string' },
     date: { type: 'string' },
+    month: { type: 'integer', minimum: 1, maximum: 12 },
     eventName: { type: 'string' },
     userId: { type: 'string' },
     status: { type: 'string', enum: ['saved', 'unsaved', 'deleted'], maxLength: 10 },
@@ -94,6 +97,51 @@ const poemSchema: RxJsonSchema<PoemDoc> = {
   required: ['id', 'name', 'markup', 'lastSaved', 'status', 'updatedAt'],
   indexes: ['status'],
 };
+
+// ---- Upgrading old dates (used by the migration strategies below only) ----
+// Before v2 a poem's `date` was one text field: "10th Muharram", "29th/30th Safar", "17 Rabi'
+// al-Awwal", or typed in Arabic ("محرم 9").
+const OLD_MONTH_PATTERNS: RegExp[] = [
+  /muharram|محرم/i,
+  /safar|صفر/i,
+  /rabi['’`]?\s*(al[-\s]?)?(awwal|awal|ula|i\b)|ربيع\s*(الأول|الاول)/i,
+  /rabi['’`]?\s*(al[-\s]?)?(thani|akhir|ii\b)|ربيع\s*(الثاني|الآخر|الاخر)/i,
+  /jumad[aai]?\s*(al[-\s]?)?(awwal|awal|ula|i\b)|جمادى?\s*(الأولى|الاولى|الأول|الاول)/i,
+  /jumad[aai]?\s*(al[-\s]?)?(thani|akhira|akhirah|ii\b)|جمادى?\s*(الثانية|الآخرة|الاخرة|الثاني)/i,
+  /rajab|رجب/i,
+  /sha['’`]?ban|شعبان/i,
+  /rama[dz]h?an|رمضان/i,
+  /shaww?al|شوال/i,
+  /dhu\s*(al[-\s]?)?qa['’`]?d(a|ah)|ذو\s*القعدة/i,
+  /dhu\s*(al[-\s]?)?hijj?(a|ah)|ذو\s*الحجة/i,
+];
+
+/** Splits an old text `date` into `date` (day digits) + `month` (1-12). Day-only dates are left alone. */
+function splitOldDate(doc: any): any {
+  const text = typeof doc.date === 'string' ? doc.date : '';
+  if (!text || /^\d+(\/\d+)*$/.test(text)) return doc;
+  const { date: _old, ...rest } = doc;
+  const monthIndex = OLD_MONTH_PATTERNS.findIndex(p => p.test(text)) + 1;
+  const dayMatch = text.match(/\d+(?:st|nd|rd|th)?(?:\s*\/\s*\d+(?:st|nd|rd|th)?)*/i);
+  const day = dayMatch ? dayMatch[0].replace(/st|nd|rd|th|\s/gi, '') : '';
+  return {
+    ...rest,
+    ...(day ? { date: day } : {}),
+    ...(monthIndex && !doc.month ? { month: monthIndex } : {}),
+  };
+}
+
+/** Fills a missing day/month from the Person + Occasion lookup, when it has exactly one date. */
+function fillFromLookup(doc: any): any {
+  if ((doc.date && doc.month) || !doc.person || !doc.occasion) return doc;
+  const options = getDateOptions(doc.person, doc.occasion);
+  if (options.length !== 1) return doc;
+  const [{ day, month }] = options;
+  const out = { ...doc, month: doc.month || month };
+  // Only take the lookup's day when the poem's month (if it had one) is the lookup's month.
+  if (!doc.date && (!doc.month || doc.month === month)) out.date = day;
+  return out;
+}
 
 // RxDB's default conflict handler always keeps the server's version and silently discards the
 // local edit - a real data-loss risk for a poem edited while offline/signed out, then synced
@@ -120,30 +168,62 @@ async function createDb(): Promise<RxDatabase<PoemCollections>> {
     storage,
     hashFunction,
   });
+  try {
+    await setUpCollections(db);
+  } catch (err) {
+    // Close it so a retry via getDb() doesn't hit RxDB's duplicate-database error (DB8).
+    await db.close().catch(() => {});
+    throw err;
+  }
+  return db;
+}
+
+async function setUpCollections(db: RxDatabase<PoemCollections>): Promise<void> {
   await db.addCollections({
     poems: {
       schema: poemSchema,
       conflictHandler: lastWriteWinsConflictHandler,
+      // RxDB's auto-migration (migratePromise inside addCollections) decides success by reading a
+      // status document persisted from earlier runs. One stored ERROR status makes every later load
+      // throw DM4 immediately and close the collection storage while the real migration is still
+      // writing to it ("RxStorageInstanceDexie is closed"), which stores ERROR again - a permanent
+      // failure loop. Run the migration manually below instead and judge it by its actual outcome.
+      autoMigrate: false,
       migrationStrategies: {
         // v0 -> v1: `date` (year-only) renamed to `year`, `night` (day+month) renamed to `date`.
         1: (oldDoc: any) => {
           const { date, night, ...rest } = oldDoc;
           return { ...rest, year: date, date: night };
         },
+        // v1 -> v2: month moved into its own `month` field and `date` became the day digits only.
+        // Old text dates are split: "10th Muharram" -> date "10", month 1.
+        2: (oldDoc: any) => splitOldDate(oldDoc),
+        // v2 -> v3: the first v2 upgrade dropped text dates instead of splitting them. Split any
+        // that are left, and refill a missing day/month from the poem's Person + Occasion when
+        // that lookup gives exactly one date (e.g. Imam Husayn's martyrdom -> 10 Muharram).
+        3: (oldDoc: any) => fillFromLookup(splitOldDate(oldDoc)),
       },
     },
   });
-  // RxDB does not auto-run a pending migration just because migrationStrategies exists -
-  // startMigration() must be called explicitly, and resolves once the migration finishes (or
-  // immediately if none is needed). Using startMigration() directly rather than the
-  // migratePromise() convenience wrapper, since that wrapper swallows migration errors.
-  await db.poems.getMigrationState().startMigration();
-  return db;
+  // startMigration() resolves once the migration has finished (immediately if none is needed),
+  // and does not throw when it fails - it records the error in the status document instead. The
+  // old-version data is only removed after a successful run, so on failure nothing is lost: the
+  // poems stay in the old storage and the migration is retried on the next load. Don't block the
+  // app meanwhile - new saves still work.
+  const migration = db.poems.getMigrationState();
+  await migration.startMigration();
+  if (await db.poems.migrationNeeded()) {
+    const status = await migration.getStatus().catch(() => null);
+    console.error('Library migration did not complete; older poems will be retried on next load:', status?.error ?? status);
+  }
 }
 
 export function getDb(): Promise<RxDatabase<PoemCollections>> {
   if (!dbPromise) {
     dbPromise = createDb();
+    // Don't cache a failure forever - let the next caller try again instead of every save and
+    // subscription failing until the page is reloaded.
+    dbPromise.catch(() => { dbPromise = null; });
   }
   return dbPromise;
 }
@@ -159,6 +239,7 @@ export function poemToRecentDocument(doc: PoemDoc): RecentDocument {
     occasion: doc.occasion,
     person: doc.person,
     date: doc.date,
+    month: doc.month,
     eventName: doc.eventName,
   };
 }

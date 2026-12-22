@@ -1,9 +1,10 @@
 import { Token, ValidationError, DocumentItem, BodyFooterPair } from './documentModel';
+import { expandSeparatorMarkers, SeparatorStyle } from './separators';
 
 /**
  * Parses Hussayni markup lines into structured document items and validates formatting.
  */
-export function parseMarkup(code: string): {
+export function parseMarkup(code: string, separatorStyle?: SeparatorStyle): {
   tokens: Token[];
   errors: ValidationError[];
   documentItems: DocumentItem[];
@@ -68,6 +69,12 @@ export function parseMarkup(code: string): {
 
   if (activeToken) {
     tokens.push({ ...activeToken, text: activeToken.text.trim() });
+  }
+
+  // A line that is just "L" inside a block becomes the separator line chosen in the footer
+  // settings. Expanded here (not in the editor) so changing the style updates every poem.
+  for (const token of tokens) {
+    token.text = expandSeparatorMarkers(token.text, separatorStyle);
   }
 
   // Group tokens into body-footer pairs and track manual breaks

@@ -1,7 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { X, ExternalLink, Download, ChevronDown, Minus, Plus } from 'lucide-react';
+import { X, ExternalLink, Download, ChevronDown, Minus, Plus, Feather, Calendar, CalendarHeart, type LucideIcon } from 'lucide-react';
 import { ParsedPage, RecentDocument, UserPreferences } from '../utils/documentModel';
+import { OCCASION_LABELS } from '../utils/libraryFilters';
+import { motion } from 'motion/react';
 import { A4Page } from '../utils/renderer';
+import { footerLeftText, formatDayMonth } from '../utils/hijriDate';
 
 interface PoemPreviewScreenProps {
   doc: RecentDocument;
@@ -25,8 +28,55 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
   onExportDocx,
   onExportPdf,
 }) => {
+  const occasionText = [doc.occasion ? OCCASION_LABELS[doc.occasion] : null, doc.person]
+    .filter(Boolean)
+    .join(' · ');
+  // Day + month ("10 Muharram") and event name - shown in the occasion's tooltip only.
+  const occasionDetails = [formatDayMonth(doc.date, doc.month), doc.eventName].filter(Boolean).join(' · ');
+  const metaItems: { key: string; icon: LucideIcon; label: string; text: string; tooltip?: string }[] = [
+    { key: 'poet', icon: Feather, label: 'Poet', text: doc.poetName?.trim() || '' },
+    { key: 'year', icon: Calendar, label: 'Year', text: doc.year?.trim() || '' },
+    {
+      key: 'occasion',
+      icon: CalendarHeart,
+      label: 'Occasion',
+      text: occasionText,
+      tooltip: occasionDetails ? `Occasion: ${occasionText} (${occasionDetails})` : undefined,
+    },
+  ].filter(item => item.text);
+
+  const renderMeta = (className: string) =>
+    metaItems.length > 0 && (
+      <div className={`items-center gap-x-3 text-[11px] text-slate-400 leading-tight min-w-0 ${className}`}>
+        {metaItems.map(({ key, icon: Icon, label, text, tooltip }) => (
+          <span key={key} className="flex items-center gap-1 min-w-0 shrink" title={tooltip ?? label}>
+            <Icon size={11} className="text-emerald-400 shrink-0" aria-label={label} />
+            <bdi className="truncate">{text}</bdi>
+          </span>
+        ))}
+      </div>
+    );
+
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(100);
+
+  // Close the Export dropdown on any click/tap outside it, or on Escape.
+  useEffect(() => {
+    if (!showExportMenu) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (!exportMenuRef.current?.contains(e.target as Node)) setShowExportMenu(false);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowExportMenu(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showExportMenu]);
   const containerRef = useRef<HTMLDivElement>(null);
   const fittedForDocId = useRef<string | null>(null);
 
@@ -40,25 +90,38 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
     };
   }, []);
 
-  // Default to fitting the page width to the available screen width, once per poem opened.
-  useLayoutEffect(() => {
-    if (pages.length === 0 || fittedForDocId.current === doc.id) return;
+  // Fits the page width to the available screen width. Returns false if the page isn't laid out yet.
+  const fitToWidth = (): boolean => {
     const containerEl = containerRef.current;
     const pageEl = containerEl?.querySelector('.page') as HTMLElement | null;
-    if (!containerEl || !pageEl) return;
-
+    if (!containerEl || !pageEl) return false;
     const containerWidth = containerEl.clientWidth - 48;
-    const naturalPageWidth = pageEl.getBoundingClientRect().width / (zoom / 100);
+    // offsetWidth ignores the zoom's CSS transform, so this is the page's natural width.
+    const naturalPageWidth = pageEl.offsetWidth;
     if (containerWidth > 0 && naturalPageWidth > 0) {
-      const fitZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round((containerWidth / naturalPageWidth) * 100)));
-      setZoom(fitZoom);
+      setZoom(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.floor((containerWidth / naturalPageWidth) * 100))));
     }
-    fittedForDocId.current = doc.id;
+    return true;
+  };
+
+  // Fit once per poem opened; the zoom value in the pill re-fits on demand.
+  useLayoutEffect(() => {
+    if (pages.length === 0 || fittedForDocId.current === doc.id) return;
+    if (fitToWidth()) fittedForDocId.current = doc.id;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc.id, pages]);
 
   return (
-    <div className="fixed inset-0 z-[80] bg-slate-200 flex flex-col print:static print:inset-auto print:h-auto print:overflow-visible print:bg-white">
+    // Fades/slides in on open and back out on close (App wraps this in AnimatePresence).
+    // print:opacity-100!/transform-none! override the inline animation styles, so a PDF export
+    // started while the screen is still fading in never prints a faded or shifted page.
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 24 }}
+      transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
+      className="fixed inset-0 z-[80] bg-slate-200 flex flex-col print:static print:inset-auto print:h-auto print:overflow-visible print:bg-white print:opacity-100! print:transform-none!"
+    >
       {/* Top bar */}
       <div className="h-14 shrink-0 flex items-center justify-between px-3 sm:px-6 bg-slate-900 shadow-md print:hidden">
         <div className="flex items-center gap-2 min-w-0">
@@ -69,7 +132,11 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
           >
             <X size={18} />
           </button>
-          <h1 className="text-white font-mono font-bold text-sm truncate">{doc.name}</h1>
+          <div className="min-w-0">
+            <h1 className="text-white font-mono font-bold text-sm truncate leading-tight">{doc.name}</h1>
+            {/* Desktop/tablet: inline under the name */}
+            {renderMeta('hidden sm:flex mt-0.5 overflow-hidden')}
+          </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -81,7 +148,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
             <span className="hidden sm:inline">Open in Editor</span>
           </button>
 
-          <div className="relative">
+          <div className="relative" ref={exportMenuRef}>
             <button
               onClick={() => setShowExportMenu(!showExportMenu)}
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
@@ -110,6 +177,9 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
         </div>
       </div>
 
+      {/* Phones: too narrow beside the buttons, so give the details their own row */}
+      {renderMeta('flex sm:hidden flex-wrap gap-y-1 px-4 py-1.5 bg-slate-900 border-t border-slate-800 print:hidden')}
+
       {/* Read-only page preview, reusing the same A4Page/print CSS as the live editor */}
       <div ref={containerRef} className="flex-1 overflow-auto py-6 print:p-0 print:overflow-visible">
         <div
@@ -121,7 +191,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
               key={page.pageNumber}
               page={page}
               totalPages={pages.length}
-              yearText={doc.year}
+              yearText={footerLeftText(doc.year || '', doc.month, preferences.showFooterMonth, preferences.footerMonthLanguage)}
               poetNameText={doc.poetName}
               showPageNumber={preferences.showPageNumber !== false}
               footerFontSize={preferences.footerFontSize || 14}
@@ -141,9 +211,14 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
         >
           <Minus size={15} />
         </button>
-        <div className="px-1 min-w-[52px] h-8 flex items-center justify-center text-center">
+        <button
+          type="button"
+          onClick={fitToWidth}
+          className="px-1 min-w-[52px] h-8 flex items-center justify-center text-center rounded-full cursor-pointer hover:bg-slate-800 active:scale-95 transition-all"
+          title="Fit to screen"
+        >
           <span className="text-[13px] font-black text-emerald-400 tracking-tight leading-none">{zoom}%</span>
-        </div>
+        </button>
         <button
           onClick={() => setZoom(z => Math.min(MAX_ZOOM, z + 10))}
           className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-90 active:bg-emerald-500 active:text-slate-950 flex items-center justify-center transition-all cursor-pointer"
@@ -152,6 +227,6 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
           <Plus size={15} />
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 };
