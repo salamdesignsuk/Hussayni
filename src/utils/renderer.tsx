@@ -5,6 +5,7 @@ import { exportSingleHeaderImage } from './imageExporter';
 import { formatNumeral } from './numerals';
 import { SourceClick } from './sourceLines';
 import { isSeparatorLine } from './separators';
+import { t } from '../i18n';
 
 export type { SourceClick } from './sourceLines';
 
@@ -413,12 +414,12 @@ export const HeaderOnlyPage: React.FC<HeaderOnlyPageProps> = ({
       {/* Decorative Slide Badge & Export Action Buttons (hidden when printing) */}
       <div className="absolute top-8 left-12 flex items-center gap-3 print:hidden select-none z-10">
         <span className={`text-base font-bold border px-5 py-2.5 rounded-full ${badgeClass}`}>
-          1920 × 1080 • Slide {headerIndex + 1} of {totalHeaders}
+          1920 × 1080 • {t('Slide {n} of {total}', { n: headerIndex + 1, total: totalHeaders })}
         </span>
         <button
           onClick={() => exportSingleHeaderImage(headerText, headerIndex, { headers: [headerText], fontSize, lineSpacing, theme, format: 'png', docName })}
           className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 py-2.5 rounded-full text-sm transition-colors cursor-pointer flex items-center gap-1.5 shadow-lg active:scale-95"
-          title="Export Slide as PNG Image"
+          title={t('Export Slide as PNG Image')}
         >
           <Download size={15} />
           <span>PNG</span>
@@ -426,7 +427,7 @@ export const HeaderOnlyPage: React.FC<HeaderOnlyPageProps> = ({
         <button
           onClick={() => exportSingleHeaderImage(headerText, headerIndex, { headers: [headerText], fontSize, lineSpacing, theme, format: 'jpg', docName })}
           className="bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-4 py-2.5 rounded-full text-sm transition-colors cursor-pointer flex items-center gap-1.5 shadow-lg active:scale-95"
-          title="Export Slide as JPG Image"
+          title={t('Export Slide as JPG Image')}
         >
           <Download size={15} />
           <span>JPG</span>

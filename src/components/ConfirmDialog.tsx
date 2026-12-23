@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeClasses } from '../utils/themes';
+import { t } from '../i18n';
 
 export interface ConfirmConfig {
   title: string;
@@ -43,7 +44,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ confirmConfig, set
                 onClick={() => setConfirmConfig(null)}
                 className="px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer text-slate-500"
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 onClick={() => {
@@ -52,7 +53,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ confirmConfig, set
                 }}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold text-white transition-all cursor-pointer ${themeClasses.accentBg} ${themeClasses.accentHover}`}
               >
-                Confirm
+                {t('Confirm')}
               </button>
             </div>
           </motion.div>

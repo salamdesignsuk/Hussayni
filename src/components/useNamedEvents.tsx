@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NAMED_EVENTS, getDateOptions, getNamedEvent, findNamedEvent } from '../utils/persons';
+import { NAMED_EVENTS, getDateOptions, getNamedEvent, findNamedEvent, eventLabel } from '../utils/persons';
 import type { DateEntry } from '../utils/persons';
 import { formatDayMonth } from '../utils/hijriDate';
+import { t } from '../i18n';
 
 type Occasion = 'birth' | 'martyrdom' | undefined;
 
@@ -98,16 +99,16 @@ export function useNamedEvents(f: NamedEventFields) {
 /** The Event dropdown: "—" then the named events in calendar order. */
 export const EventSelect: React.FC<{ value: string | undefined; onChange: (key: string | undefined) => void }> = ({ value, onChange }) => (
   <div>
-    <label className="text-[11px] font-bold text-slate-400 mb-1 block">Event (optional)</label>
+    <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Event (optional)')}</label>
     <select
       value={value || ''}
       onChange={(e) => onChange(e.target.value || undefined)}
-      aria-label="Event"
+      aria-label={t('Event')}
       className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500 transition-colors"
     >
       <option value="">—</option>
       {NAMED_EVENTS.map(e => (
-        <option key={e.key} value={e.key}>{e.label} · {formatDayMonth(e.day, e.month)}</option>
+        <option key={e.key} value={e.key}>{eventLabel(e.key)} · {formatDayMonth(e.day, e.month)}</option>
       ))}
     </select>
   </div>

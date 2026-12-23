@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ThemeClasses } from '../utils/themes';
 import type { UsePwaResult as PwaState } from '../utils/usePwa';
+import { t } from '../i18n';
 
 interface AppHeaderProps {
   themeClasses: ThemeClasses;
@@ -103,7 +104,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   width: `${Math.max(8, (docName || '').length + 1)}ch`
                 }}
                 className="bg-transparent text-white font-mono font-bold text-[11px] min-[400px]:text-xs sm:text-sm outline-none focus:border-b focus:border-emerald-400 p-0 m-0 truncate min-w-0 max-w-[110px] min-[360px]:max-w-[160px] min-[400px]:max-w-[210px] sm:max-w-[280px] md:max-w-[400px] lg:max-w-[550px] xl:max-w-[750px]"
-                title="Click to rename document"
+                title={t('Click to rename document')}
                 placeholder="Poem_Name"
               />
             </div>
@@ -133,10 +134,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <button
                 onClick={() => setShowFileMenu(!showFileMenu)}
                 className="p-1.5 min-[400px]:px-2 min-[400px]:py-1.5 hover:bg-white/10 rounded text-xs font-semibold transition-all duration-150 flex items-center gap-1 text-slate-200 cursor-pointer"
-                title="File Actions"
+                title={t('File Actions')}
               >
                 <MoreVertical size={14} className="text-slate-400" />
-                <span className="hidden min-[400px]:inline">File</span>
+                <span className="hidden min-[400px]:inline">{t('File')}</span>
                 <ChevronDown size={11} className={`transition-transform duration-150 ${showFileMenu ? 'rotate-180' : ''} hidden min-[400px]:inline`} />
               </button>
               <AnimatePresence>
@@ -156,7 +157,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                       className="w-full text-left px-3 py-2 hover:bg-white/10 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-2 cursor-pointer text-slate-200"
                     >
                       <Plus size={14} className="text-emerald-400" />
-                      <span>New</span>
+                      <span>{t('New')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -166,7 +167,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                       className="w-full text-left px-3 py-2 hover:bg-white/10 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-2 cursor-pointer text-slate-200"
                     >
                       <FolderOpen size={14} className="text-blue-400" />
-                      <span>Open</span>
+                      <span>{t('Open')}</span>
                     </button>
                     <button
                       onClick={() => {
@@ -176,7 +177,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                       className="w-full text-left px-3 py-2 hover:bg-white/10 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-2 cursor-pointer text-slate-200"
                     >
                       <Save size={14} className="text-amber-400" />
-                      <span>Save</span>
+                      <span>{t('Save')}</span>
                     </button>
                   </motion.div>
                 )}
@@ -187,28 +188,28 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <button
                 onClick={handleNew}
                 className="px-2 py-1.5 sm:px-3 sm:py-1.5 hover:bg-white/10 rounded text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 text-slate-200 cursor-pointer"
-                title="Create a fresh workbook canvas"
+                title={t('Create a fresh workbook canvas')}
               >
                 <Plus size={14} className="text-emerald-400" />
-                <span className="hidden sm:inline">New</span>
+                <span className="hidden sm:inline">{t('New')}</span>
               </button>
 
               <button
                 onClick={handleOpenClick}
                 className="px-2 py-1.5 sm:px-3 sm:py-1.5 hover:bg-white/10 rounded text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 text-slate-200 cursor-pointer"
-                title="Upload custom text file with Hussayni tags"
+                title={t('Upload custom text file with Hussayni tags')}
               >
                 <FolderOpen size={14} className="text-blue-400" />
-                <span className="hidden sm:inline">Open</span>
+                <span className="hidden sm:inline">{t('Open')}</span>
               </button>
 
               <button
                 onClick={() => setShowSaveToLibraryDialog(true)}
                 className="px-2 py-1.5 sm:px-3 sm:py-1.5 hover:bg-white/10 rounded text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 text-slate-200 cursor-pointer"
-                title="Save this poem to the Hussayni Library (requires poem name, poet name, and date)"
+                title={t('Save this poem to the Hussayni Library (requires poem name, poet name, and date)')}
               >
                 <Save size={14} className="text-amber-400" />
-                <span className="hidden sm:inline">Save</span>
+                <span className="hidden sm:inline">{t('Save')}</span>
               </button>
             </>
           )}
@@ -222,19 +223,19 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               {saveStatus === 'saving' && (
                 <span className="text-amber-400 flex items-center gap-1 animate-pulse">
                   <Loader2 size={10} className="animate-spin" />
-                  <span>Saving…</span>
+                  <span>{t('Saving…')}</span>
                 </span>
               )}
               {saveStatus === 'saved' && (
                 <span className="text-emerald-400 flex items-center gap-1">
                   <CheckCircle2 size={10} />
-                  <span>Saved</span>
+                  <span>{t('Saved')}</span>
                 </span>
               )}
               {saveStatus === 'unsaved' && (
                 <span className="text-slate-400 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                  <span>Unsaved</span>
+                  <span>{t('Unsaved')}</span>
                 </span>
               )}
             </div>
@@ -243,19 +244,19 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             {pwa.isOffline ? (
               <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
                 <WifiOff size={10} />
-                <span>Offline</span>
+                <span>{t('Offline')}</span>
               </span>
             ) : (
               <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
                 <Wifi size={10} />
-                <span>Connected</span>
+                <span>{t('Connected')}</span>
               </span>
             )}
 
             {/* Offline PWA Ready check */}
             {pwa.offlineReady && (
               <span className="text-[10px] text-slate-400 font-medium hidden lg:inline shrink-0">
-                (Cached)
+                {t('(Cached)')}
               </span>
             )}
           </div>
@@ -266,17 +267,17 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <button 
             onClick={() => setShowExportModal(true)}
             className="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 p-1.5 min-[400px]:px-2.5 min-[400px]:py-1.5 sm:px-3.5 sm:py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1 sm:gap-1.5 shadow-md cursor-pointer shrink-0"
-            title="Export compiled document to PDF or DOCX"
+            title={t('Export compiled document to PDF or DOCX')}
           >
             <Download size={14} className="shrink-0" />
-            <span className="font-black hidden min-[400px]:inline">Export</span>
+            <span className="font-black hidden min-[400px]:inline">{t('Export')}</span>
           </button>
 
           {/* SETTINGS GEAR ICON */}
           <button
             onClick={() => setShowSettings(true)}
             className="p-1.5 hover:bg-white/10 rounded-lg text-slate-300 hover:text-white transition-colors cursor-pointer"
-            title="Configure layouts, bounds, and interface preferences"
+            title={t('Settings')}
           >
             <SettingsIcon size={17} />
           </button>

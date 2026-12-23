@@ -3,6 +3,7 @@ import { AlertCircle, Check, CheckCircle, ChevronDown, Copy, Info, X } from 'luc
 import { ValidationError } from '../utils/documentModel';
 import { ThemeClasses } from '../utils/themes';
 import { copyText } from '../utils/clipboard';
+import { t, translateLogMessage, getLanguage, countLabel } from '../i18n';
 
 interface CompilationLogProps {
   errors: ValidationError[];
@@ -55,7 +56,7 @@ export const CompilationLog: React.FC<CompilationLogProps> = ({
       >
         <div className="flex items-center gap-1.5">
           <ChevronDown size={11} className={`transition-transform duration-150 text-slate-400 ${isCollapsed ? '' : 'rotate-180'}`} />
-          <span>Hussayni Compilation Log</span>
+          <span>{t('Hussayni Compilation Log')}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
@@ -63,14 +64,14 @@ export const CompilationLog: React.FC<CompilationLogProps> = ({
               ? themeClasses.validationErrorBg
               : `${themeClasses.validationSuccessText} bg-emerald-100/10`
           }`}>
-            {errorCount} Errors
+            {getLanguage() === 'ar' ? countLabel(errorCount, 'error') : `${errorCount} Errors`}
           </span>
           <button
             type="button"
             onClick={handleCopy}
             className={`p-0.5 rounded cursor-pointer ${copied ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'}`}
-            title={copied ? 'Copied!' : 'Copy log'}
-            aria-label="Copy log"
+            title={copied ? t('Copied!') : t('Copy log')}
+            aria-label={t('Copy log')}
           >
             {copied ? <Check size={12} /> : <Copy size={12} />}
           </button>
@@ -81,7 +82,7 @@ export const CompilationLog: React.FC<CompilationLogProps> = ({
               onHide();
             }}
             className="text-slate-400 hover:text-slate-200 p-0.5 rounded cursor-pointer"
-            title="Hide Log Panel"
+            title={t('Hide Log Panel')}
           >
             <X size={12} />
           </button>
@@ -93,7 +94,7 @@ export const CompilationLog: React.FC<CompilationLogProps> = ({
           {errors.length === 0 ? (
             <div className={`flex items-center gap-2 text-xs py-1 ${themeClasses.validationSuccessText}`}>
               <CheckCircle size={13} />
-              <span>Valid markup syntax! Live layout is successfully typeset.</span>
+              <span>{t('Valid markup syntax! Live layout is successfully typeset.')}</span>
             </div>
           ) : (
             <div className="space-y-1">
@@ -103,7 +104,7 @@ export const CompilationLog: React.FC<CompilationLogProps> = ({
                   key={idx}
                   onClick={() => onJumpToLine(err.line)}
                   disabled={err.line < 1}
-                  title={err.line >= 1 ? `Go to line ${err.line}` : undefined}
+                  title={err.line >= 1 ? t('Go to line {n}', { n: err.line }) : undefined}
                   className={`w-full text-left flex items-start gap-2 text-xs rounded px-1 -mx-1 py-0.5 transition-colors enabled:cursor-pointer enabled:hover:bg-black/5 dark:enabled:hover:bg-white/5 ${
                     err.severity === 'error' ? 'text-rose-400' : 'text-amber-400'
                   }`}
@@ -112,9 +113,9 @@ export const CompilationLog: React.FC<CompilationLogProps> = ({
                   <span className={`px-1.5 rounded text-[9px] font-bold shrink-0 ${
                     err.severity === 'error' ? themeClasses.validationErrorBg : themeClasses.validationWarningBg
                   }`}>
-                    Line {err.line}
+                    {t('Line {n}', { n: err.line })}
                   </span>
-                  <span className="font-medium truncate">{err.message}</span>
+                  <span className="font-medium truncate">{translateLogMessage(err.message)}</span>
                 </button>
               ))}
             </div>
@@ -123,7 +124,7 @@ export const CompilationLog: React.FC<CompilationLogProps> = ({
           {/* AUTOSAVE FEEDBACK LINE */}
           <div className={`flex items-center gap-1 text-[10px] mt-3 pt-2 border-t select-none ${themeClasses.autosaveText}`}>
             <Info size={11} />
-            <span>Autosave active. Cached locally: {storageUsage} KB.</span>
+            <span>{t('Autosave active. Cached locally: {n} KB.', { n: storageUsage })}</span>
           </div>
         </div>
       )}

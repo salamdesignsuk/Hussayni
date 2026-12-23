@@ -1,7 +1,8 @@
+import { t } from '../i18n';
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Minus, Plus, X } from 'lucide-react';
-import { PERSONS, eventLabel } from '../utils/persons';
+import { PERSONS, eventLabel, personLabel } from '../utils/persons';
 import { formatDayMonth } from '../utils/hijriDate';
 import { DateFields } from './DateFields';
 import { useNamedEvents, EventSelect } from './useNamedEvents';
@@ -70,10 +71,10 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
   });
 
   const handleSaveClick = () => {
-    if (nameMissing) { setError('Please add missing name'); return; }
-    if (yearMissing) { setError('Please add missing year'); return; }
-    if (poetMissing) { setError('Please add missing poet'); return; }
-    if (monthMissing) { setError('Please add missing month'); return; }
+    if (nameMissing) { setError(t('Please add missing name')); return; }
+    if (yearMissing) { setError(t('Please add missing year')); return; }
+    if (poetMissing) { setError(t('Please add missing poet')); return; }
+    if (monthMissing) { setError(t('Please add missing month')); return; }
     setError('');
     onSaveComplete();
   };
@@ -107,11 +108,11 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-extrabold text-white">Save to Library</h3>
+          <h3 className="text-sm font-extrabold text-white">{t('Save to Library')}</h3>
           <button
             onClick={onClose}
-            aria-label="Close"
-            title="Close"
+            aria-label={t('Close')}
+            title={t('Close')}
             className="w-8 h-8 shrink-0 rounded-full bg-slate-950 hover:bg-slate-700 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer border border-slate-700/80"
           >
             <X size={16} />
@@ -121,32 +122,32 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
         <div className="space-y-3">
           <div>
             <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-              Poem name{nameMissing && <span className="text-rose-400"> (missing)</span>}
+              {t('Poem name')}{nameMissing && <span className="text-rose-400"> {t('(missing)')}</span>}
             </label>
             <input
               value={docName}
               onChange={(e) => onChangeName(e.target.value)}
               className={fieldClass(nameMissing)}
-              placeholder="Poem name"
+              placeholder={t('Poem name')}
             />
           </div>
           <div>
             <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-              Poet{poetMissing && <span className="text-rose-400"> (missing)</span>}
+              {t('Poet')}{poetMissing && <span className="text-rose-400"> {t('(missing)')}</span>}
             </label>
             <input
               value={poetName}
               onChange={(e) => onChangePoet(e.target.value)}
               className={fieldClass(poetMissing)}
-              placeholder="Poet"
+              placeholder={t('Poet')}
             />
           </div>
           <div>
             <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-              Year{yearMissing && <span className="text-rose-400"> (missing)</span>}
+              {t('Year')}{yearMissing && <span className="text-rose-400"> {t('(missing)')}</span>}
             </label>
             <div className={`flex items-center gap-2 bg-slate-800 border rounded-lg p-1 ${yearMissing ? 'border-rose-500' : 'border-slate-700'}`}>
-              <button type="button" onClick={() => changeYear(-1)} className={stepBtn} title="Previous year" aria-label="Previous year">
+              <button type="button" onClick={() => changeYear(-1)} className={stepBtn} title={t('Previous year')} aria-label={t('Previous year')}>
                 <Minus size={14} />
               </button>
               <button
@@ -155,11 +156,11 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
                 className={`flex-1 py-1 text-center text-sm font-black tabular-nums cursor-pointer rounded-md hover:bg-slate-700/60 transition-colors ${
                   yearMissing ? 'text-slate-500' : 'text-emerald-400'
                 }`}
-                title={`Reset to current year (${CURRENT_HIJRI_YEAR})`}
+                title={t('Reset to current year ({year})', { year: CURRENT_HIJRI_YEAR })}
               >
-                {yearMissing ? 'Set year' : yearText}
+                {yearMissing ? t('Set year') : yearText}
               </button>
-              <button type="button" onClick={() => changeYear(1)} className={stepBtn} title="Next year" aria-label="Next year">
+              <button type="button" onClick={() => changeYear(1)} className={stepBtn} title={t('Next year')} aria-label={t('Next year')}>
                 <Plus size={14} />
               </button>
             </div>
@@ -167,7 +168,7 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
 
           <div className="pt-2 border-t border-slate-800 space-y-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Occasion (optional)</label>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Occasion (optional)')}</label>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -176,7 +177,7 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
                     occasion === 'birth' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  Birth
+                  {t('Birth')}
                 </button>
                 <button
                   type="button"
@@ -185,13 +186,13 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
                     occasion === 'martyrdom' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  Martyrdom
+                  {t('Martyrdom')}
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Person (optional)</label>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Person (optional)')}</label>
               <select
                 value={person || ''}
                 onChange={(e) => onChangePerson(e.target.value || undefined)}
@@ -199,7 +200,7 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
               >
                 <option value="">—</option>
                 {PERSONS.map(p => (
-                  <option key={p.name} value={p.name}>{p.name}</option>
+                  <option key={p.name} value={p.name}>{personLabel(p.name)}</option>
                 ))}
               </select>
             </div>
@@ -207,7 +208,7 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
             {dateOptions.length > 1 && (
               <div>
                 <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-                  Multiple recorded dates - choose one
+                  {t('Multiple recorded dates - choose one')}
                 </label>
                 <div className="space-y-1.5">
                   {dateOptions.map((opt) => (
@@ -239,13 +240,13 @@ export const SaveToLibraryDialog: React.FC<SaveToLibraryDialogProps> = ({
             onClick={onSaveDraft}
             className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-lg cursor-pointer transition-colors"
           >
-            Save as Draft
+            {t('Save as Draft')}
           </button>
           <button
             onClick={handleSaveClick}
             className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-lg cursor-pointer transition-colors"
           >
-            Save
+            {t('Save')}
           </button>
         </div>
       </motion.div>

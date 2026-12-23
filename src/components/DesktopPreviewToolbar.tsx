@@ -15,6 +15,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { UserPreferences } from '../utils/documentModel';
 import { getPreviewFitZoom } from '../utils/fitZoom';
+import { t } from '../i18n';
 
 interface DesktopPreviewToolbarProps {
   preferences: UserPreferences;
@@ -158,7 +159,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
               type="button"
               onClick={onIncrease}
               className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-90 active:bg-emerald-500 active:text-slate-950 text-white flex items-center justify-center transition-all cursor-pointer border border-slate-700/80"
-              title="Increase"
+              title={t('Increase')}
             >
               <Plus size={13} />
             </button>
@@ -186,7 +187,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
               type="button"
               onClick={onDecrease}
               className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-90 active:bg-emerald-500 active:text-slate-950 text-white flex items-center justify-center transition-all cursor-pointer border border-slate-700/80"
-              title="Decrease"
+              title={t('Decrease')}
             >
               <Minus size={13} />
             </button>
@@ -205,7 +206,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
           type="button"
           onClick={() => setPreferences(p => ({ ...p, outputMode: 'H' }))}
           className="relative w-9 h-11 rounded-xl text-[10px] font-black uppercase transition-all flex flex-col items-center justify-center cursor-pointer overflow-hidden"
-          title="Switch to Header Mode"
+          title={t('Switch to Header Mode')}
         >
           {preferences.outputMode === 'H' && (
             <motion.div
@@ -227,7 +228,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
           type="button"
           onClick={() => setPreferences(p => ({ ...p, outputMode: 'P' }))}
           className="relative w-9 h-11 rounded-xl text-[10px] font-black uppercase transition-all flex flex-col items-center justify-center cursor-pointer overflow-hidden"
-          title="Switch to Poem Mode"
+          title={t('Switch to Poem Mode')}
         >
           {preferences.outputMode === 'P' && (
             <motion.div
@@ -260,7 +261,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
                 ? 'border-emerald-400 scale-105'
                 : 'bg-slate-800/90 hover:bg-slate-700 border-slate-700/80'
             }`}
-            title="Min Paragraph Font Size"
+            title={t('Min Paragraph Font Size')}
           >
             <AnimatePresence>
               {activePopup === 'minSize' && (
@@ -293,7 +294,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
               ? 'border-emerald-400 scale-105'
               : 'bg-slate-800/90 hover:bg-slate-700 border-slate-700/80'
           }`}
-          title={isHeaderMode ? 'Header Font Size' : 'Max Paragraph Font Size'}
+          title={isHeaderMode ? t('Header Font Size') : t('Max Paragraph Font Size')}
         >
           <AnimatePresence>
             {activePopup === 'size' && (
@@ -325,7 +326,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
               ? 'border-emerald-400 scale-105'
               : 'bg-slate-800/90 hover:bg-slate-700 border-slate-700/80'
           }`}
-          title="Spacing Settings"
+          title={t('Line Spacing')}
         >
           <AnimatePresence>
             {activePopup === 'spacing' && (
@@ -357,7 +358,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
               ? 'border-emerald-400 scale-105'
               : 'bg-slate-800/90 hover:bg-slate-700 border-slate-700/80'
           }`}
-          title="Zoom Level"
+          title={t('Zoom')}
         >
           <AnimatePresence>
             {activePopup === 'zoom' && (
@@ -378,7 +379,7 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
         </button>
         {renderVerticalAdjuster('zoom', () => handleZoomChange(1), () => handleZoomChange(-1), zoomBtnValue, {
           action: handleZoomFit,
-          title: 'Fit to screen',
+          title: t('Fit to screen'),
         })}
       </div>
 
@@ -390,17 +391,17 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
           type="button"
           onClick={handleToggleHeaderTheme}
           className="w-11 h-11 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer shadow-md"
-          title="Toggle Header Light / Dark Mode"
+          title={t('Toggle Light / Dark Theme')}
         >
           {isDarkHeaderTheme ? (
             <>
               <Moon size={16} className="text-amber-400" />
-              <span className="text-[9px] font-bold text-amber-300">Dark</span>
+              <span className="text-[9px] font-bold text-amber-300">{t('Dark')}</span>
             </>
           ) : (
             <>
               <Sun size={16} className="text-amber-400" />
-              <span className="text-[9px] font-bold text-amber-300">Light</span>
+              <span className="text-[9px] font-bold text-amber-300">{t('Light')}</span>
             </>
           )}
         </button>
@@ -411,10 +412,10 @@ export const DesktopPreviewToolbar: React.FC<DesktopPreviewToolbarProps> = ({
         type="button"
         onClick={onOpenExport}
         className="w-11 h-11 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer shadow-md hover:text-emerald-400"
-        title="Export & Print Document"
+        title={t('Export & Print Document')}
       >
         <Download size={18} className="text-emerald-400" />
-        <span className="text-[9px] font-bold tracking-tighter">Export</span>
+        <span className="text-[9px] font-bold tracking-tighter">{t('Export')}</span>
       </button>
 
     </div>

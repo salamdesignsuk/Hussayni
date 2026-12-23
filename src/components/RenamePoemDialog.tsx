@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { PERSONS, eventLabel } from '../utils/persons';
+import { PERSONS, eventLabel, personLabel } from '../utils/persons';
 import { formatDayMonth } from '../utils/hijriDate';
 import { DateFields } from './DateFields';
 import { useNamedEvents, EventSelect } from './useNamedEvents';
+import { t } from '../i18n';
 
 interface RenamePoemDialogProps {
   docName: string;
@@ -67,44 +68,44 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-extrabold text-white">Rename Poem</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer p-1">
+          <h3 className="text-sm font-extrabold text-white">{t('Rename Poem')}</h3>
+          <button onClick={onClose} aria-label={t('Close')} title={t('Close')} className="text-slate-400 hover:text-white cursor-pointer p-1">
             <X size={16} />
           </button>
         </div>
 
         <div className="space-y-3">
           <div>
-            <label className="text-[11px] font-bold text-slate-400 mb-1 block">Poem name</label>
+            <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Poem name')}</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm text-white outline-none transition-colors"
-              placeholder="Poem name"
+              placeholder={t('Poem name')}
             />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-slate-400 mb-1 block">Year</label>
+            <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Year')}</label>
             <input
               value={year}
               onChange={(e) => setYear(e.target.value)}
               className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm text-white outline-none transition-colors"
-              placeholder="Year"
+              placeholder={t('Year')}
             />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-slate-400 mb-1 block">Poet name</label>
+            <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Poet name')}</label>
             <input
               value={poet}
               onChange={(e) => setPoet(e.target.value)}
               className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm text-white outline-none transition-colors"
-              placeholder="Poet name"
+              placeholder={t('Poet name')}
             />
           </div>
 
           <div className="pt-2 border-t border-slate-800 space-y-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Occasion (optional)</label>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Occasion (optional)')}</label>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -113,7 +114,7 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
                     occasion === 'birth' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  Birth
+                  {t('Birth')}
                 </button>
                 <button
                   type="button"
@@ -122,13 +123,13 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
                     occasion === 'martyrdom' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  Martyrdom
+                  {t('Martyrdom')}
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-400 mb-1 block">Person (optional)</label>
+              <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Person (optional)')}</label>
               <select
                 value={person || ''}
                 onChange={(e) => setPerson(e.target.value || undefined)}
@@ -136,7 +137,7 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
               >
                 <option value="">—</option>
                 {PERSONS.map(p => (
-                  <option key={p.name} value={p.name}>{p.name}</option>
+                  <option key={p.name} value={p.name}>{personLabel(p.name)}</option>
                 ))}
               </select>
             </div>
@@ -144,7 +145,7 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
             {dateOptions.length > 1 && (
               <div>
                 <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-                  Multiple recorded dates - choose one
+                  {t('Multiple recorded dates - choose one')}
                 </label>
                 <div className="space-y-1.5">
                   {dateOptions.map((opt) => (
@@ -174,13 +175,13 @@ export const RenamePoemDialog: React.FC<RenamePoemDialogProps> = ({
             onClick={onClose}
             className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-lg cursor-pointer transition-colors"
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             onClick={() => onSave(name, poet, year, occasion, person, date, month, eventName)}
             className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-lg cursor-pointer transition-colors"
           >
-            Save
+            {t('Save')}
           </button>
         </div>
       </div>

@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X, ExternalLink, Download, ChevronDown, Minus, Plus, Feather, Calendar, CalendarHeart, type LucideIcon } from 'lucide-react';
 import { ParsedPage, RecentDocument, UserPreferences } from '../utils/documentModel';
-import { OCCASION_LABELS } from '../utils/libraryFilters';
+import { occasionLabel } from '../utils/libraryFilters';
 import { motion } from 'motion/react';
 import { A4Page, useScaledHeight } from '../utils/renderer';
 import { footerLeftText, formatDayMonth } from '../utils/hijriDate';
-import { eventLabel } from '../utils/persons';
+import { eventLabel, personLabel } from '../utils/persons';
+import { t } from '../i18n';
 
 interface PoemPreviewScreenProps {
   doc: RecentDocument;
@@ -29,20 +30,20 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
   onExportDocx,
   onExportPdf,
 }) => {
-  const occasionText = [doc.occasion ? OCCASION_LABELS[doc.occasion] : null, doc.person]
+  const occasionText = [doc.occasion ? occasionLabel(doc.occasion) : null, doc.person ? personLabel(doc.person) : null]
     .filter(Boolean)
     .join(' · ');
   // Day + month ("10 Muharram") and event name - shown in the occasion's tooltip only.
   const occasionDetails = [formatDayMonth(doc.date, doc.month), eventLabel(doc.eventName)].filter(Boolean).join(' · ');
   const metaItems: { key: string; icon: LucideIcon; label: string; text: string; tooltip?: string }[] = [
-    { key: 'poet', icon: Feather, label: 'Poet', text: doc.poetName?.trim() || '' },
-    { key: 'year', icon: Calendar, label: 'Year', text: doc.year?.trim() || '' },
+    { key: 'poet', icon: Feather, label: t('Poet'), text: doc.poetName?.trim() || '' },
+    { key: 'year', icon: Calendar, label: t('Year'), text: doc.year?.trim() || '' },
     {
       key: 'occasion',
       icon: CalendarHeart,
-      label: 'Occasion',
+      label: t('Occasion'),
       text: occasionText,
-      tooltip: occasionDetails ? `Occasion: ${occasionText} (${occasionDetails})` : undefined,
+      tooltip: occasionDetails ? t('Occasion: {text} ({details})', { text: occasionText, details: occasionDetails }) : undefined,
     },
   ].filter(item => item.text);
 
@@ -130,7 +131,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
           <button
             onClick={onClose}
             className="p-1.5 hover:bg-white/10 rounded-lg text-slate-300 cursor-pointer shrink-0"
-            title="Back to Library"
+            title={t('Back to Library')}
           >
             <X size={18} />
           </button>
@@ -147,7 +148,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
             className="px-3 py-1.5 hover:bg-white/10 rounded-lg text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer"
           >
             <ExternalLink size={14} className="text-blue-400" />
-            <span className="hidden sm:inline">Open in Editor</span>
+            <span className="hidden sm:inline">{t('Open in Editor')}</span>
           </button>
 
           <div className="relative" ref={exportMenuRef}>
@@ -156,7 +157,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Download size={14} />
-              <span>Export</span>
+              <span>{t('Export')}</span>
               <ChevronDown size={12} className={`transition-transform ${showExportMenu ? 'rotate-180' : ''}`} />
             </button>
             {showExportMenu && (
@@ -171,7 +172,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
                   onClick={() => { setShowExportMenu(false); onExportPdf(); }}
                   className="w-full text-left px-3 py-2 hover:bg-white/10 rounded-md text-xs font-semibold text-slate-200 cursor-pointer"
                 >
-                  PDF (Print)
+                  {t('PDF (Print)')}
                 </button>
               </div>
             )}
@@ -211,7 +212,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
         <button
           onClick={() => setZoom(z => Math.max(MIN_ZOOM, z - 10))}
           className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-90 active:bg-emerald-500 active:text-slate-950 flex items-center justify-center transition-all cursor-pointer"
-          title="Zoom out"
+          title={t('Zoom out')}
         >
           <Minus size={15} />
         </button>
@@ -219,14 +220,14 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
           type="button"
           onClick={fitToWidth}
           className="px-1 min-w-[52px] h-8 flex items-center justify-center text-center rounded-full cursor-pointer hover:bg-slate-800 active:scale-95 transition-all"
-          title="Fit to screen"
+          title={t('Fit to screen')}
         >
           <span className="text-[13px] font-black text-emerald-400 tracking-tight leading-none">{zoom}%</span>
         </button>
         <button
           onClick={() => setZoom(z => Math.min(MAX_ZOOM, z + 10))}
           className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-90 active:bg-emerald-500 active:text-slate-950 flex items-center justify-center transition-all cursor-pointer"
-          title="Zoom in"
+          title={t('Zoom in')}
         >
           <Plus size={15} />
         </button>

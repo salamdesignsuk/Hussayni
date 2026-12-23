@@ -3,14 +3,15 @@ import { motion } from 'motion/react';
 import { FileText, MoreVertical, Eye, ExternalLink, Download, FileDown, Pencil, Trash2, RotateCcw, XCircle, X, ChevronRight, Folder as FolderIcon, FolderOpen } from 'lucide-react';
 import { FolderBy, FolderNode, buildFolderTree, sortByOccasionDate } from '../utils/libraryFolders';
 import { formatDayMonth } from '../utils/hijriDate';
-import { eventLabel } from '../utils/persons';
+import { eventLabel, personLabel } from '../utils/persons';
+import { t, getLanguage, dayCountLabel } from '../i18n';
 import { RecentDocument, DeletedDocument } from '../utils/documentModel';
 import { LibraryToolbar, LibraryViewMode } from './LibraryToolbar';
 import {
   EMPTY_FILTERS,
   GroupBy,
   LibraryFilters,
-  OCCASION_LABELS,
+  occasionLabel,
   applyFilters,
   groupPoems,
 } from '../utils/libraryFilters';
@@ -42,7 +43,7 @@ const daysRemaining = (fromIso: string): number => {
   return Math.max(0, DAYS_UNTIL_PURGE - elapsedDays);
 };
 
-const dayLabel = (days: number): string => `${days} day${days === 1 ? '' : 's'}`;
+const dayLabel = dayCountLabel;
 
 // Group-by and list/card choice are remembered between visits; filters are not (they reset per tab).
 // v2: the defaults changed to cards + Year > Month folders - a new key so every device starts
@@ -78,8 +79,8 @@ const loadViewPrefs = (): typeof DEFAULT_VIEW_PREFS => {
 const occasionMeta = (doc: RecentDocument): string[] =>
   [
     formatDayMonth(doc.date, doc.month),
-    doc.occasion ? OCCASION_LABELS[doc.occasion] : null,
-    doc.person,
+    doc.occasion ? occasionLabel(doc.occasion) : null,
+    doc.person ? personLabel(doc.person) : null,
     eventLabel(doc.eventName),
   ].filter((v): v is string => Boolean(v));
 
@@ -110,7 +111,7 @@ const PoemActionsMenu: React.FC<PoemActionsMenuProps> = ({ doc, tab, isOpen, onT
           onToggle();
         }}
         className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 cursor-pointer"
-        title="More actions"
+        title={t("More actions")}
       >
         <MoreVertical size={15} />
       </button>
@@ -124,38 +125,38 @@ const PoemActionsMenu: React.FC<PoemActionsMenuProps> = ({ doc, tab, isOpen, onT
             <>
               <button onClick={run(() => actions.onRestore(doc as DeletedDocument))} className={`${menuItemClass} text-slate-700`}>
                 <RotateCcw size={13} className="text-emerald-500" />
-                Restore
+                {t('Restore')}
               </button>
               <button onClick={run(() => actions.onPermanentDelete(doc as DeletedDocument))} className={`${menuItemClass} text-rose-500`}>
                 <XCircle size={13} />
-                Delete Forever
+                {t('Delete Forever')}
               </button>
             </>
           ) : (
             <>
               <button onClick={run(() => actions.onOpenPreview(doc))} className={`${menuItemClass} text-slate-700`}>
                 <Eye size={13} className="text-slate-500" />
-                View
+                {t('View')}
               </button>
               <button onClick={run(() => actions.onOpenInEditor(doc))} className={`${menuItemClass} text-slate-700`}>
                 <ExternalLink size={13} className="text-blue-500" />
-                Open in Editor
+                {t('Open in Editor')}
               </button>
               <button onClick={run(() => actions.onRename(doc, list))} className={`${menuItemClass} text-slate-700`}>
                 <Pencil size={13} className="text-amber-500" />
-                Rename
+                {t('Rename')}
               </button>
               <button onClick={run(() => actions.onExportDocx(doc))} className={`${menuItemClass} text-slate-700`}>
                 <Download size={13} className="text-emerald-500" />
-                Export (.docx)
+                {t('Export (.docx)')}
               </button>
               <button onClick={run(() => actions.onExportPdf(doc))} className={`${menuItemClass} text-slate-700`}>
                 <FileDown size={13} className="text-emerald-500" />
-                Export (PDF)
+                {t('Export (PDF)')}
               </button>
               <button onClick={run(() => actions.onDelete(doc, list))} className={`${menuItemClass} text-rose-500`}>
                 <Trash2 size={13} />
-                Delete
+                {t('Delete')}
               </button>
             </>
           )}
@@ -214,24 +215,26 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
     if (!showToolbar) return groupPoems(tabList, 'none');
     // Sorted by occasion date first, so lists, groups and folders all keep that order.
     return groupPoems(sortByOccasionDate(applyFilters(tabList, filters)), folderBy === 'none' ? groupBy : 'none');
-  }, [tabList, filters, groupBy, folderBy, showToolbar]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabList, filters, groupBy, folderBy, showToolbar, getLanguage()]);
 
   // Folders are built from the same filtered poems as the groups.
   const folderTree = useMemo(
     () => (showToolbar && folderBy !== 'none' ? buildFolderTree(groups[0]?.poems ?? [], folderBy) : null),
-    [groups, folderBy, showToolbar]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [groups, folderBy, showToolbar, getLanguage()]
   );
 
   const visibleCount = groups.reduce((n, g) => n + g.poems.length, 0);
 
   const emptyMessage = tab === 'saved'
-    ? 'No poems saved to the Library yet.'
+    ? t('No poems saved to the Library yet.')
     : tab === 'unsaved'
-    ? 'No drafts.'
-    : 'No recently deleted poems.';
+    ? t('No drafts.')
+    : t('No recently deleted poems.');
 
-  const changeTab = (t: LibraryTab) => {
-    setTab(t);
+  const changeTab = (next: LibraryTab) => {
+    setTab(next);
     setOpenMenuId(null);
     setFilters(EMPTY_FILTERS); // options differ per tab
   };
@@ -271,12 +274,12 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
           )}
           {tab === 'unsaved' && (
             <p className="text-[11px] text-slate-500">
-              Drafts will be auto-deleted in {dayLabel(daysRemaining(doc.lastSaved))}
+              {t('Drafts will be auto-deleted in {days}', { days: dayLabel(daysRemaining(doc.lastSaved)) })}
             </p>
           )}
           {tab === 'deleted' && (
             <p className="text-[11px] text-slate-500">
-              Permanently deleted in {dayLabel(daysRemaining((doc as DeletedDocument).deletedAt))}
+              {t('Permanently deleted in {days}', { days: dayLabel(daysRemaining((doc as DeletedDocument).deletedAt)) })}
             </p>
           )}
         </div>
@@ -314,9 +317,9 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
 
         {/* pl-[9px]: lines the text up with the file icon's glyph (and the chips' text) below it. */}
         <p className="text-xs text-slate-600 truncate pl-[9px]">
-          {doc.year || <span className="text-slate-400">No year</span>}
+          {doc.year || <span className="text-slate-400">{t('No year')}</span>}
           <span className="text-slate-300"> · </span>
-          {doc.poetName ? <bdi>{doc.poetName}</bdi> : <span className="text-slate-400">No poet</span>}
+          {doc.poetName ? <bdi>{doc.poetName}</bdi> : <span className="text-slate-400">{t('No poet')}</span>}
         </p>
 
         {meta.length > 0 && (
@@ -335,7 +338,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
 
         {tab === 'unsaved' && (
           <p className="text-[10px] text-slate-400 mt-auto">
-            Auto-deleted in {dayLabel(daysRemaining(doc.lastSaved))}
+            {t('Auto-deleted in {days}', { days: dayLabel(daysRemaining(doc.lastSaved)) })}
           </p>
         )}
       </div>
@@ -433,17 +436,17 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
       >
       {/* Tabs */}
       <div className="flex items-center gap-1 px-3 sm:px-6 pt-3 shrink-0">
-        {(['saved', 'unsaved', 'deleted'] as LibraryTab[]).map((t) => (
+        {(['saved', 'unsaved', 'deleted'] as LibraryTab[]).map((tabKey) => (
           <button
-            key={t}
-            onClick={() => changeTab(t)}
+            key={tabKey}
+            onClick={() => changeTab(tabKey)}
             className={`px-3.5 py-2 rounded-t-lg text-xs font-bold cursor-pointer transition-colors ${
-              tab === t ? 'bg-white text-emerald-700' : 'text-slate-400 hover:text-slate-200'
+              tab === tabKey ? 'bg-white text-emerald-700' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            {t === 'saved' && `Saved (${savedPoems.length})`}
-            {t === 'unsaved' && `Drafts (${unsavedPoems.length})`}
-            {t === 'deleted' && `Deleted (${deletedPoems.length})`}
+            {tabKey === 'saved' && t('Saved ({n})', { n: savedPoems.length })}
+            {tabKey === 'unsaved' && t('Drafts ({n})', { n: unsavedPoems.length })}
+            {tabKey === 'deleted' && t('Deleted ({n})', { n: deletedPoems.length })}
           </button>
         ))}
       </div>
@@ -469,14 +472,14 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
             <p className="text-sm text-slate-500 text-center p-10">{emptyMessage}</p>
           ) : visibleCount === 0 ? (
             <div className="flex flex-col items-center gap-3 p-10 text-center">
-              <p className="text-sm text-slate-500">No poems match these filters.</p>
+              <p className="text-sm text-slate-500">{t('No poems match these filters.')}</p>
               <button
                 type="button"
                 onClick={() => setFilters(EMPTY_FILTERS)}
                 className="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center gap-1 cursor-pointer"
               >
                 <X size={12} />
-                Clear filters
+                {t('Clear filters')}
               </button>
             </div>
           ) : folderTree ? (

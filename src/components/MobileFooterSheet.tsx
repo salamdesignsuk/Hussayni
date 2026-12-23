@@ -18,6 +18,7 @@ import { UserPreferences } from '../utils/documentModel';
 import { formatNumeral } from '../utils/numerals';
 import { CURRENT_HIJRI_YEAR, CURRENT_HIJRI_MONTH } from '../utils/hijri';
 import { HIJRI_MONTHS, MonthLanguage, monthName } from '../utils/hijriDate';
+import { t, tc } from '../i18n';
 
 interface MobileFooterSheetProps {
   isOpen: boolean;
@@ -120,9 +121,9 @@ export const useFooterMonth = (
 };
 
 /** Switch options for the footer month language - a letter each; the tooltip shows an example. */
-export const MONTH_LANGUAGE_OPTIONS: { value: MonthLanguage; label: string; title: string }[] = [
-  { value: 'en', label: 'A', title: `English month name (${HIJRI_MONTHS[6].label})` },
-  { value: 'ar', label: 'أ', title: `Arabic month name (${HIJRI_MONTHS[6].arabic})` },
+export const MONTH_LANGUAGE_OPTIONS: { value: MonthLanguage; label: string; title: string; example: string }[] = [
+  { value: 'en', label: 'A', title: 'English month name ({name})', example: HIJRI_MONTHS[6].label },
+  { value: 'ar', label: 'أ', title: 'Arabic month name ({name})', example: HIJRI_MONTHS[6].arabic },
 ];
 
 export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
@@ -237,13 +238,13 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
             >
               <div 
                 className="w-12 h-1.5 bg-slate-700/80 hover:bg-slate-500 rounded-full select-none"
-                title="Slide down to close"
+                title={t('Slide down to close')}
               />
             </div>
 
             {/* Title */}
             <div className={`text-center pt-1 pb-3 shrink-0 select-none border-b ${sheetTheme.titleBorder} mb-3.5`}>
-              <h3 className={`text-xs font-black uppercase tracking-widest ${sheetTheme.titleText}`}>Footer Settings</h3>
+              <h3 className={`text-xs font-black uppercase tracking-widest ${sheetTheme.titleText}`}>{t('Footer Settings')}</h3>
             </div>
 
             {/* Modal Body - 2-Column Side-By-Side Layout for Left & Right Footers */}
@@ -257,7 +258,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                       <div className="flex items-center justify-between gap-1 select-none">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Calendar size={14} className="text-emerald-400 shrink-0" />
-                          <span className="font-bold text-xs sm:text-sm truncate">Year (left)</span>
+                          <span className="font-bold text-xs sm:text-sm truncate">{t('Year (left)')}</span>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer shrink-0">
                           <input
@@ -281,7 +282,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                               handleApplyYear(newYear.toString());
                             }}
                             className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
-                            title="Previous Year"
+                            title={t('Previous year')}
                           >
                             <Minus size={13} />
                           </button>
@@ -290,7 +291,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                             type="button"
                             onClick={() => handleApplyYear(CURRENT_HIJRI_YEAR)}
                             className={`${preferences?.useArabicNumerals ? 'text-sm sm:text-base' : 'text-[11px] sm:text-xs'} font-extrabold text-emerald-400 hover:text-emerald-300 active:scale-95 text-center flex-1 truncate transition-all cursor-pointer`}
-                            title={`Reset to current year (${CURRENT_HIJRI_YEAR})`}
+                            title={t('Reset to current year ({year})', { year: CURRENT_HIJRI_YEAR })}
                           >
                             {formatNumeral(selectedYear, preferences?.useArabicNumerals)}
                           </button>
@@ -303,7 +304,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                               handleApplyYear(newYear.toString());
                             }}
                             className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
-                            title="Next Year"
+                            title={t('Next year')}
                           >
                             <Plus size={13} />
                           </button>
@@ -314,7 +315,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                     <>
                       <div className="flex items-center gap-1.5 min-w-0">
                         <Calendar size={14} className="text-emerald-400 shrink-0" />
-                        <span className="font-bold text-xs sm:text-sm truncate">Year (left)</span>
+                        <span className="font-bold text-xs sm:text-sm truncate">{t('Year (left)')}</span>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer shrink-0">
                         <input
@@ -336,7 +337,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                       <div className="flex items-center justify-between gap-1 select-none">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Feather size={14} className="text-emerald-400 shrink-0" />
-                          <span className="font-bold text-xs sm:text-sm truncate">Poet (right)</span>
+                          <span className="font-bold text-xs sm:text-sm truncate">{t('Poet (right)')}</span>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer shrink-0">
                           <input 
@@ -355,7 +356,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                             type="text"
                             value={poetNameText}
                             onChange={(e) => setPoetNameText(e.target.value)}
-                            placeholder="Poet name"
+                            placeholder={t('Poet name')}
                             dir={preferences?.editorRtl ? "rtl" : "ltr"}
                             className={`w-full h-10 ${sheetTheme.input} rounded-xl px-2.5 text-xs sm:text-sm outline-none transition-all select-text ${preferences?.editorRtl ? 'text-right' : 'text-left'}`}
                           />
@@ -366,7 +367,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                     <>
                       <div className="flex items-center gap-1.5 min-w-0">
                         <Feather size={14} className="text-emerald-400 shrink-0" />
-                        <span className="font-bold text-xs sm:text-sm truncate">Poet (right)</span>
+                        <span className="font-bold text-xs sm:text-sm truncate">{t('Poet (right)')}</span>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer shrink-0">
                         <input 
@@ -386,14 +387,14 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                   <div className="flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <CalendarDays size={14} className="text-emerald-400 shrink-0" />
-                      <span className="font-bold text-xs sm:text-sm truncate">Month (left)</span>
+                      <span className="font-bold text-xs sm:text-sm truncate">{t('Month (left)')}</span>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer shrink-0" title="Show the month in the left footer">
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0" title={t('Show the month in the left footer')}>
                       <input
                         type="checkbox"
                         checked={monthEnabled}
                         onChange={(e) => toggleMonth(e.target.checked)}
-                        aria-label="Show month in footer"
+                        aria-label={t('Show the month in the left footer')}
                         className="sr-only peer"
                       />
                       <div className="w-7 h-3.5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[1px] after:left-[1px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500"></div>
@@ -407,7 +408,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           type="button"
                           onClick={() => changeMonth(-1)}
                           className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
-                          title="Previous Month"
+                          title={t('Previous month')}
                         >
                           <Minus size={13} />
                         </button>
@@ -415,7 +416,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           type="button"
                           onClick={resetMonth}
                           className="flex-1 min-w-0 flex flex-col items-center leading-tight text-emerald-400 hover:text-emerald-300 active:scale-95 transition-all cursor-pointer"
-                          title={`Reset to current month (${HIJRI_MONTHS[CURRENT_HIJRI_MONTH - 1].label})`}
+                          title={t('Reset to current month ({month})', { month: monthName(CURRENT_HIJRI_MONTH, language) })}
                         >
                           <span className="text-xs font-extrabold truncate max-w-full" dir="auto">{shownName || '—'}</span>
                           <span className="text-[9px] font-semibold opacity-70 truncate max-w-full" dir="auto">{otherName}</span>
@@ -424,14 +425,14 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           type="button"
                           onClick={() => changeMonth(1)}
                           className={`w-8 h-8 rounded-full ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0`}
-                          title="Next Month"
+                          title={t('Next month')}
                         >
                           <Plus size={13} />
                         </button>
                       </div>
                       {/* Arabic / English name - sliding pill like the numeral switch */}
-                      <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label="Month language">
-                        {MONTH_LANGUAGE_OPTIONS.map(({ value, label, title }) => {
+                      <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label={t('Month language')}>
+                        {MONTH_LANGUAGE_OPTIONS.map(({ value, label, title, example }) => {
                           const selected = language === value;
                           return (
                             <button
@@ -439,7 +440,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                               type="button"
                               onClick={() => setLanguage(value)}
                               aria-pressed={selected}
-                              title={title}
+                              title={t(title, { name: example })}
                               className="relative w-9 h-8 rounded-lg flex items-center justify-center cursor-pointer overflow-hidden"
                             >
                               {selected && (
@@ -466,7 +467,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                 <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-1 h-[56px] flex items-center justify-between`}>
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Hash size={14} className="text-emerald-400 shrink-0" />
-                    <span className="font-bold text-xs sm:text-sm truncate">Page Numbers</span>
+                    <span className="font-bold text-xs sm:text-sm truncate">{t('Page Numbers')}</span>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer shrink-0">
                     <input 
@@ -487,7 +488,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                 <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-1 h-[56px] flex items-center justify-between`}>
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Type size={14} className="text-emerald-400 shrink-0" />
-                    <span className="font-bold text-xs sm:text-sm truncate">Footer</span>
+                    <span className="font-bold text-xs sm:text-sm truncate">{tc('size', 'Footer')}</span>
                   </div>
                   {/* Same round stepper buttons as the year/month controls, at a compact size */}
                   <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl h-7 p-0.5 select-none shrink-0`}>
@@ -499,7 +500,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                         }
                       }}
                       className={`w-6 h-6 rounded-full flex items-center justify-center ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 transition-all cursor-pointer shrink-0`}
-                      title="Decrease Footer Size"
+                      title={t('Decrease footer size')}
                     >
                       <Minus size={11} />
                     </button>
@@ -516,7 +517,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                         }
                       }}
                       className={`w-6 h-6 rounded-full flex items-center justify-center ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 transition-all cursor-pointer shrink-0`}
-                      title="Increase Footer Size"
+                      title={t('Increase footer size')}
                     >
                       <Plus size={11} />
                     </button>
@@ -527,10 +528,10 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                 <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-2 h-[56px] flex items-center justify-between`}>
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Languages size={14} className="text-emerald-400 shrink-0" />
-                    <span className="font-bold text-xs sm:text-sm truncate">Numeral Style</span>
+                    <span className="font-bold text-xs sm:text-sm truncate">{t('Numeral Style')}</span>
                   </div>
                   {/* Sliding pill, same style as the desktop H/P switch, laid out horizontally */}
-                  <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label="Numeral style">
+                  <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label={t('Numeral Style')}>
                     {([
                       { arabic: false, label: '123' },
                       { arabic: true, label: '١٢٣' },
@@ -566,9 +567,9 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                 <div className={`${sheetTheme.cardBg} rounded-2xl p-3 select-none col-span-2 h-[56px] flex items-center justify-between`}>
                   <div className="flex items-center gap-1.5 min-w-0">
                     <SeparatorHorizontal size={14} className="text-emerald-400 shrink-0" />
-                    <span className="font-bold text-xs sm:text-sm truncate">Line Style</span>
+                    <span className="font-bold text-xs sm:text-sm truncate">{t('Line Style')}</span>
                   </div>
-                  <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label="Line style">
+                  <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl p-0.5 shrink-0`} role="group" aria-label={t('Line Style')}>
                     {SEPARATOR_STYLES.map(style => {
                       const selected = (preferences?.separatorStyle ?? 'underscore') === style;
                       return (
@@ -577,7 +578,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           type="button"
                           onClick={() => setPreferences?.(p => ({ ...p, separatorStyle: style }))}
                           aria-pressed={selected}
-                          title={`Line style: ${SEPARATORS[style]}`}
+                          title={t('Line style: {style}', { style: SEPARATORS[style] })}
                           className="relative w-12 h-7 rounded-lg flex items-center justify-center cursor-pointer overflow-hidden"
                         >
                           {selected && (

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Printer } from 'lucide-react';
+import { t } from '../i18n';
 
 interface PrintSettingsDialogProps {
   showPrintToast: boolean;
@@ -41,15 +42,15 @@ export const PrintSettingsDialog: React.FC<PrintSettingsDialogProps> = ({
               <Printer size={22} />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">Print settings</h3>
+              <h3 className="text-base font-extrabold text-slate-900">{t('Print settings')}</h3>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                Before printing, please verify the following settings in your browser's dialog:
+                {t("Before printing, please verify the following settings in your browser's dialog:")}
               </p>
               <ul className="text-left text-[11px] text-slate-600 mt-3 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-100 list-disc pl-4 font-semibold">
-                <li>Printer <span className="text-rose-600 font-bold">Destination</span>: <span className="bg-rose-50 px-1.5 py-0.5 rounded text-rose-800 text-[10px]">Save as PDF</span></li>
-                <li>Paper dimensions: <span className="font-bold">A4</span></li>
-                <li>Margins: <span className="font-bold">None</span></li>
-                <li>Enable <span className="font-bold text-slate-800">Background graphics</span></li>
+                <li>{t('Printer')} <span className="text-rose-600 font-bold">{t('Destination')}</span>: <span className="bg-rose-50 px-1.5 py-0.5 rounded text-rose-800 text-[10px]">{t('Save as PDF')}</span></li>
+                <li>{t('Paper dimensions:')} <span className="font-bold">A4</span></li>
+                <li>{t('Margins:')} <span className="font-bold">{t('None')}</span></li>
+                <li>{t('Enable')} <span className="font-bold text-slate-800">{t('Background graphics')}</span></li>
               </ul>
             </div>
 
@@ -62,7 +63,7 @@ export const PrintSettingsDialog: React.FC<PrintSettingsDialogProps> = ({
                   onChange={(e) => setNeverShowAgain(e.target.checked)}
                   className="rounded text-rose-600 focus:ring-rose-500 border-slate-300 w-4 h-4 cursor-pointer"
                 />
-                <span>Never show this again</span>
+                <span>{t('Never show this again')}</span>
               </label>
 
               <div className="flex gap-2.5 w-full">
@@ -70,7 +71,7 @@ export const PrintSettingsDialog: React.FC<PrintSettingsDialogProps> = ({
                   onClick={() => setShowPrintToast(false)}
                   className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2 rounded-lg transition-colors cursor-pointer"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -82,7 +83,7 @@ export const PrintSettingsDialog: React.FC<PrintSettingsDialogProps> = ({
                   }}
                   className="flex-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold py-2 rounded-lg transition-colors cursor-pointer shadow-sm"
                 >
-                  Continue
+                  {t('Continue')}
                 </button>
               </div>
             </div>

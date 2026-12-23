@@ -23,6 +23,7 @@ import { isAppwriteConfigured } from '../utils/appwriteConfig';
 import { formatRelativeTime } from '../utils/format';
 import { copyText } from '../utils/clipboard';
 import { APP_VERSION } from '../constants';
+import { t } from '../i18n';
 
 interface SettingsDrawerProps {
   showSettings: boolean;
@@ -97,10 +98,11 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
             <div className={`${themeClasses.headerBg} px-5 py-4 flex items-center justify-between shrink-0 shadow-md`}>
               <div className="flex items-center gap-2">
                 <SettingsIcon size={18} className="text-emerald-400" />
-                <h3 className="text-base font-extrabold tracking-tight">Hussayni Settings</h3>
+                <h3 className="text-base font-extrabold tracking-tight">{t('Hussayni Settings')}</h3>
               </div>
               <button 
                 onClick={() => setShowSettings(false)}
+                aria-label={t('Close')}
                 className="hover:opacity-80 transition-opacity cursor-pointer text-base font-medium p-1"
               >
                 ✕
@@ -114,7 +116,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-2.5">
                 <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <Globe size={13} className="text-emerald-500" />
-                  <span>Application Language</span>
+                  <span>{t('Application Language')}</span>
                 </h4>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -146,13 +148,13 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
                 <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <BookOpen size={13} className="text-amber-500" />
-                  <span>Code Editor Preferences</span>
+                  <span>{t('Code Editor Preferences')}</span>
                 </h4>
                 
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Display Gutter Line Numbers</span>
-                    <span className="text-[10px] text-slate-400">Left line number bar</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Display Gutter Line Numbers')}</span>
+                    <span className="text-[10px] text-slate-400">{t('Left line number bar')}</span>
                   </div>
                   <input 
                     type="checkbox"
@@ -164,8 +166,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Colour-Coded Markup</span>
-                    <span className="text-[10px] text-slate-400">Colour H, B, F and P lines in the editor</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Colour-Coded Markup')}</span>
+                    <span className="text-[10px] text-slate-400">{t('Colour H, B, F and P lines in the editor')}</span>
                   </div>
                   <input
                     type="checkbox"
@@ -177,8 +179,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Display Compilation Log</span>
-                    <span className="text-[10px] text-slate-400">Bottom error & syntax logger</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Display Compilation Log')}</span>
+                    <span className="text-[10px] text-slate-400">{t('Bottom error & syntax logger')}</span>
                   </div>
                   <input 
                     type="checkbox"
@@ -190,8 +192,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Layout Validation Overlay</span>
-                    <span className="text-[10px] text-slate-400">Debug boxes & metrics</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Layout Validation Overlay')}</span>
+                    <span className="text-[10px] text-slate-400">{t('Debug boxes & metrics')}</span>
                   </div>
                   <input 
                     type="checkbox"
@@ -203,8 +205,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Editor Direction</span>
-                    <span className="text-[10px] text-slate-400">RTL vs LTR typing alignment</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Editor Direction')}</span>
+                    <span className="text-[10px] text-slate-400">{t('RTL vs LTR typing alignment')}</span>
                   </div>
                   <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                     <button
@@ -235,8 +237,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 {/* Editor Typing Font Size */}
                 <div className="flex items-center justify-between py-1">
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold text-slate-800">Editor Typing Font Size</span>
-                    <span className="text-[10px] text-slate-400">Monospace editor size</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Editor Typing Font Size')}</span>
+                    <span className="text-[10px] text-slate-400">{t('Monospace editor size')}</span>
                   </div>
                   <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                     <button
@@ -268,7 +270,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 >
                   <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 uppercase tracking-wider group-hover:text-emerald-600 transition-colors">
                     <BookOpen size={13} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
-                    <span>How to Use Guide</span>
+                    <span>{t('How to Use Guide')}</span>
                   </div>
                   <ChevronDown
                     size={13}
@@ -279,33 +281,33 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 {showHowToUse && (
                   <div className="bg-slate-50 p-3.5 rounded-xl text-xs text-slate-600 leading-relaxed border border-slate-100 space-y-2.5 animate-fade-in select-text">
                     <p className="font-bold text-slate-800">
-                      Welcome to Hussayni Typesetter System
+                      {t('Welcome to Hussayni Typesetter System')}
                     </p>
                     <p>
-                      This system compiles specialized Arabic markup text into A4-sized paginated pages in real-time.
+                      {t('This system compiles specialized Arabic markup text into A4-sized paginated pages in real-time.')}
                     </p>
                     <div className="space-y-1.5 bg-white p-2.5 rounded-lg border border-slate-100">
-                      <p className="font-extrabold text-[10px] text-slate-500 uppercase tracking-wide">Essential Markups</p>
+                      <p className="font-extrabold text-[10px] text-slate-500 uppercase tracking-wide">{t('Essential Markups')}</p>
                       <ul className="space-y-1.5 pl-0.5">
                         <li className="flex items-start gap-1.5">
                           <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">H</code>
-                          <span className="text-[11px] text-slate-500">Main Header/Title block. Renders bold centered display text.</span>
+                          <span className="text-[11px] text-slate-500">{t('Main Header/Title block. Renders bold centered display text.')}</span>
                         </li>
                         <li className="flex items-start gap-1.5">
                           <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">B</code>
-                          <span className="text-[11px] text-slate-500">Body text block. Renders RTL Arabic paragraphs/verses.</span>
+                          <span className="text-[11px] text-slate-500">{t('Body text block. Renders RTL Arabic paragraphs/verses.')}</span>
                         </li>
                         <li className="flex items-start gap-1.5">
                           <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">F</code>
-                          <span className="text-[11px] text-slate-500">Subtitle/Commentary/Footnotes. Hidden in document exports.</span>
+                          <span className="text-[11px] text-slate-500">{t('Subtitle/Commentary/Footnotes. Hidden in document exports.')}</span>
                         </li>
                         <li className="flex items-start gap-1.5">
                           <code className="bg-slate-100 px-1 py-0.5 rounded text-rose-600 font-extrabold text-[10px] shrink-0">P</code>
-                          <span className="text-[11px] text-slate-500">Standalone line. Forces an immediate layout page break.</span>
+                          <span className="text-[11px] text-slate-500">{t('Standalone line. Forces an immediate layout page break.')}</span>
                         </li>
                       </ul>
                       <p className="text-[10px] text-slate-400 pt-1">
-                        Write the mark on its own line, then the text on the line(s) below it - e.g. <code className="bg-slate-100 px-1 rounded text-slate-600">H</code> then <code className="bg-slate-100 px-1 rounded text-slate-600">المستهل</code> on the next line.
+                        {t('Write the mark on its own line, then the text on the line(s) below it - e.g.')} <code className="bg-slate-100 px-1 rounded text-slate-600">H</code> {t('then')} <code className="bg-slate-100 px-1 rounded text-slate-600">المستهل</code> {t('on the next line.')}
                       </p>
                     </div>
                   </div>
@@ -316,23 +318,23 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
                 <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <Download size={13} className="text-emerald-500" />
-                  <span>Data & Backup</span>
+                  <span>{t('Data & Backup')}</span>
                 </h4>
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>App data:</span>
-                    <span className="font-bold text-slate-700">{storageUsage} KB</span>
+                    <span>{t('App data:')}</span>
+                    <span className="font-bold text-slate-700">{t('{n} KB', { n: storageUsage })}</span>
                   </div>
 
                   <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Last backup:</span>
+                    <span>{t('Last backup:')}</span>
                     <span className="font-bold text-slate-700">{formatRelativeTime(preferences.lastBackupAt)}</span>
                   </div>
 
                   {/* Local backup reminder on/off */}
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-xs font-bold text-slate-800">Local Backup Reminder</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Local Backup Reminder')}</span>
                     <input
                       type="checkbox"
                       checked={preferences.backupReminderEnabled !== false}
@@ -343,7 +345,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
                   {/* Remind me every N days */}
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-xs font-bold text-slate-800">Remind Every</span>
+                    <span className="text-xs font-bold text-slate-800">{t('Remind Every')}</span>
                     <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                       <button
                         type="button"
@@ -353,7 +355,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                         <Minus size={13} />
                       </button>
                       <span className="text-xs font-extrabold text-slate-800 text-center px-1 min-w-[42px]">
-                        {preferences.backupReminderDays ?? 5}d
+                        {t('{n}d', { n: preferences.backupReminderDays ?? 5 })}
                       </span>
                       <button
                         type="button"
@@ -371,14 +373,14 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                       className="bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Download size={13} />
-                      <span>Back Up Now</span>
+                      <span>{t('Back Up Now')}</span>
                     </button>
                     <button
                       onClick={handleImportPreferencesClick}
                       className="border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Upload size={13} />
-                      <span>Import Backup</span>
+                      <span>{t('Import Backup')}</span>
                     </button>
                   </div>
 
@@ -386,29 +388,29 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                       Library, scoped per signed-in user. See src/utils/appwriteSync.ts. */}
                   <div className="pt-2 border-t border-slate-100 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800">Cloud Sync</span>
+                      <span className="text-xs font-bold text-slate-800">{t('Cloud Sync')}</span>
                       {syncStatus === 'connecting' && (
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
-                          Connecting…
+                          {t('Connecting…')}
                         </span>
                       )}
                       {syncStatus === 'connected' && (
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                          {syncActive ? 'Syncing…' : `Last synced: ${formatRelativeTime(lastSyncedAt).toLowerCase()}`}
+                          {syncActive ? t('Syncing…') : t('Last synced: {time}', { time: formatRelativeTime(lastSyncedAt).toLowerCase() })}
                         </span>
                       )}
                     </div>
                     {!isAppwriteConfigured() ? (
-                      <p className="text-[10px] text-slate-400">Not configured yet.</p>
+                      <p className="text-[10px] text-slate-400">{t('Not configured yet.')}</p>
                     ) : syncUserEmail ? (
                       <>
-                        <p className="text-[10px] text-slate-500">Signed in as {syncUserEmail}</p>
+                        <p className="text-[10px] text-slate-500">{t('Signed in as {email}', { email: syncUserEmail })}</p>
                         <button
                           onClick={handleSignOut}
                           className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <WifiOff size={13} />
-                          <span>Sign Out</span>
+                          <span>{t('Sign Out')}</span>
                         </button>
                       </>
                     ) : (
@@ -417,7 +419,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                         className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Wifi size={13} />
-                        <span>Sign in with Google</span>
+                        <span>{t('Sign in with Google')}</span>
                       </button>
                     )}
                     {syncStatus === 'error' && syncErrorMsg && (
@@ -430,7 +432,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     className="w-full border border-rose-200 hover:bg-rose-50 text-rose-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 size={13} />
-                    <span>Factory Hard Reset (Wipe Cache)</span>
+                    <span>{t('Factory Hard Reset (Wipe Cache)')}</span>
                   </button>
                 </div>
               </div>
@@ -439,7 +441,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                   can't easily be remote-debugged (e.g. a phone with no USB access at hand) */}
               <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">Error Log</span>
+                  <span className="text-xs font-bold text-slate-800">{t('Error Log')}</span>
                   <input
                     type="checkbox"
                     checked={preferences.errorLogEnabled === true}
@@ -454,7 +456,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 >
                   <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 uppercase tracking-wider group-hover:text-emerald-600 transition-colors">
                     <AlertCircle size={13} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
-                    <span>View Log</span>
+                    <span>{t('View Log')}</span>
                     {errorLogEntries.length > 0 && (
                       <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
                         {errorLogEntries.length}
@@ -469,9 +471,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
                 {showErrorLog && (
                   preferences.errorLogEnabled !== true ? (
-                    <p className="text-xs text-slate-400">Error logging is off.</p>
+                    <p className="text-xs text-slate-400">{t('Error logging is off.')}</p>
                   ) : errorLogEntries.length === 0 ? (
-                    <p className="text-xs text-slate-400">No errors recorded.</p>
+                    <p className="text-xs text-slate-400">{t('No errors recorded.')}</p>
                   ) : (
                     <div className="space-y-2 animate-fade-in">
                       <div className="bg-slate-50 border border-slate-100 rounded-xl p-2 max-h-60 overflow-y-auto space-y-2 font-mono text-[10px] text-slate-600 select-text">
@@ -487,19 +489,19 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                           onClick={async () => {
                             const text = errorLogEntries.map(e => `${e.time}\n${e.message}${e.stack ? '\n' + e.stack : ''}`).join('\n\n');
                             const ok = await copyText(text);
-                            triggerToast(ok ? 'Error log copied' : "Couldn't copy the error log - your browser blocked clipboard access");
+                            triggerToast(ok ? t('Error log copied') : t("Couldn't copy the error log - your browser blocked clipboard access"));
                           }}
                           className="border border-slate-200 hover:bg-slate-50 text-slate-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Copy size={13} />
-                          <span>Copy All</span>
+                          <span>{t('Copy All')}</span>
                         </button>
                         <button
                           onClick={() => clearErrorLog()}
                           className="border border-rose-200 hover:bg-rose-50 text-rose-700 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Trash2 size={13} />
-                          <span>Clear</span>
+                          <span>{t('Clear')}</span>
                         </button>
                       </div>
                     </div>
@@ -510,15 +512,15 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               {/* SECTION 7: App Status & Updates (Bottom Section) */}
               <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-2.5 select-none text-[11px] text-slate-500">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <p className="font-extrabold text-xs text-slate-800">APP STATUS & UPDATES</p>
+                  <p className="font-extrabold text-xs text-slate-800">{t('APP STATUS & UPDATES')}</p>
                   <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                    Up to Date
+                    {t('Up to Date')}
                   </span>
                 </div>
                 
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between text-slate-600">
-                    <span>App Engine:</span>
+                    <span>{t('App Engine:')}</span>
                     <button
                       type="button"
                       onClick={() => { setShowSettings(false); setShowAbout(true); }}
@@ -528,15 +530,15 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     </button>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>Installation State:</span>
+                    <span>{t('Installation State:')}</span>
                     <span className="font-bold text-slate-800">
-                      {pwa.isInstalled ? 'Installed Native PWA' : 'Web Browser View'}
+                      {pwa.isInstalled ? t('Installed Native PWA') : t('Web Browser View')}
                     </span>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>Offline Worker:</span>
+                    <span>{t('Offline Worker:')}</span>
                     <span className="font-bold text-slate-800">
-                      {pwa.offlineReady ? 'Active Cache Ready' : 'Online Sync'}
+                      {pwa.offlineReady ? t('Active Cache Ready') : t('Online Sync')}
                     </span>
                   </div>
                 </div>
@@ -547,7 +549,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     className="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Download size={13} />
-                    <span>Install Hussayni PWA App</span>
+                    <span>{t('Install Hussayni PWA App')}</span>
                   </button>
                 )}
               </div>

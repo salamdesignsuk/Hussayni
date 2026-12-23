@@ -37,6 +37,7 @@ import { getFormattedTimestamp } from './utils/format';
 import { resolveSourceLine, getLineRange } from './utils/sourceLines';
 import { footerLeftText } from './utils/hijriDate';
 import { getPreviewFitZoom } from './utils/fitZoom';
+import { setLanguage, t } from './i18n';
 import { APP_VERSION, DEFAULT_MARKUP } from './constants';
 import { MobileFooterSheet } from './components/MobileFooterSheet';
 import { DesktopFooterToolbar } from './components/DesktopFooterToolbar';
@@ -219,7 +220,7 @@ export default function App() {
     setSyncStatus('idle');
     setLastSyncedAt(null);
     setSyncActive(false);
-    triggerToast('Signed out');
+    triggerToast(t('Signed out'));
   };
 
   // User Preferences State
@@ -311,6 +312,13 @@ export default function App() {
     }, 1500);
     return () => clearTimeout(timer);
   }, [preferences, syncUserId]);
+
+  // UI language (Settings > Language): set before any child renders, so t() and the label
+  // helpers everywhere use it on this render (see src/i18n).
+  setLanguage(preferences.language);
+  useEffect(() => {
+    document.documentElement.lang = preferences.language === 'ar' ? 'ar' : 'en';
+  }, [preferences.language]);
 
   // Left footer: the month (when "Month" is on) and the year (when set).
   const leftFooterText = footerLeftText(yearText, month, preferences.showFooterMonth, preferences.footerMonthLanguage);
@@ -686,8 +694,8 @@ export default function App() {
   // Open a Library (Saved or Unsaved) poem in the main editor
   const handleOpenLibraryDocInEditor = (doc: RecentDocument) => {
     setConfirmConfig({
-      title: "Open in Editor?",
-      message: `Your current unsaved work will be saved to Drafts.\nOpen "${doc.name}" in the editor?`,
+      title: t("Open in Editor?"),
+      message: t('Your current unsaved work will be saved to Drafts.\nOpen "{name}" in the editor?', { name: doc.name }),
       onConfirm: () => {
         setDocName(doc.name);
         setCode(doc.markup);
@@ -702,7 +710,7 @@ export default function App() {
         setEventName(doc.eventName);
         setShowLibrary(false);
         setPreviewDoc(null);
-        triggerToast(`Opened "${doc.name}" successfully`);
+        triggerToast(t('Opened "{name}" successfully', { name: doc.name }));
       }
     });
   };
@@ -711,8 +719,8 @@ export default function App() {
   // Recently Deleted bin (confirmed first - deletion is never immediate).
   const handleDeleteLibraryDoc = (doc: RecentDocument, list: 'saved' | 'unsaved') => {
     setConfirmConfig({
-      title: "Delete poem?",
-      message: `Deleted poems are cleared every 30 days.\nMove "${doc.name}" to Recently Deleted?`,
+      title: t("Delete poem?"),
+      message: t('Deleted poems are cleared every 30 days.\nMove "{name}" to Recently Deleted?', { name: doc.name }),
       onConfirm: () => {
         getDb().then(async (db) => {
           const now = new Date().toISOString();
@@ -727,7 +735,7 @@ export default function App() {
         });
 
         if (previewDoc?.id === doc.id) setPreviewDoc(null);
-        triggerToast(`"${doc.name}" moved to Recently Deleted`);
+        triggerToast(t('"{name}" moved to Recently Deleted', { name: doc.name }));
       }
     });
   };
@@ -742,14 +750,14 @@ export default function App() {
         updatedAt: new Date().toISOString(),
       });
     });
-    triggerToast(`"${doc.name}" restored`);
+    triggerToast(t('"{name}" restored', { name: doc.name }));
   };
 
   // Permanently remove a poem from the Recently Deleted bin (confirmed - irreversible)
   const handlePermanentlyDeleteDoc = (doc: DeletedDocument) => {
     setConfirmConfig({
-      title: "Delete forever?",
-      message: `This cannot be undone.\nPermanently delete "${doc.name}"?`,
+      title: t("Delete forever?"),
+      message: t('This cannot be undone.\nPermanently delete "{name}"?', { name: doc.name }),
       onConfirm: () => {
         getDb().then(async (db) => {
           const rxDoc = await db.poems.findOne(doc.id).exec();
@@ -758,7 +766,7 @@ export default function App() {
         if (isAppwriteConfigured()) {
           loadSync().then(m => m.hardDeleteRemotePoem(doc.id));
         }
-        triggerToast(`"${doc.name}" permanently deleted`);
+        triggerToast(t('"{name}" permanently deleted', { name: doc.name }));
       }
     });
   };
@@ -794,7 +802,7 @@ export default function App() {
       });
     });
     setRenameTarget(null);
-    triggerToast(`"${newName.trim() || doc.name}" updated`);
+    triggerToast(t('"{name}" updated', { name: newName.trim() || doc.name }));
   };
 
   // Open the read-only HTML preview for a Library poem
@@ -829,13 +837,13 @@ export default function App() {
         userId: (existing?.userId) || syncUserId || undefined,
       });
       setShowSaveToLibraryDialog(false);
-      triggerToast(status === 'saved' ? `"${name}" saved to Library` : `"${name}" saved to Drafts`);
+      triggerToast(status === 'saved' ? t('"{name}" saved to Library', { name }) : t('"{name}" saved to Drafts', { name }));
       // Stays lit until the app icon is actually pressed (handleOpenLibrary clears it back to
       // 'none', fading the glow away smoothly rather than cutting it off abruptly).
       setLibraryIconGlow('orange');
     }).catch(err => {
       console.error('Failed to save poem to Library:', err);
-      triggerToast('Failed to save - see console for details');
+      triggerToast(t('Failed to save - see console for details'));
     });
   };
 
@@ -858,9 +866,9 @@ export default function App() {
       a.download = `${doc.name.replace(/\s+/g, '_')}.docx`;
       a.click();
       URL.revokeObjectURL(url);
-      triggerToast(`"${doc.name}" exported as Word document`);
+      triggerToast(t('"{name}" exported as Word document', { name: doc.name }));
     } catch (e) {
-      alert('Failed to generate DOCX file. Ensure the poem is formatted correctly.');
+      alert(t('Failed to generate DOCX file. Ensure the poem is formatted correctly.'));
     }
   };
 
@@ -912,7 +920,7 @@ export default function App() {
   useEffect(() => {
     if (sessionStorage.getItem('hussayni_just_updated')) {
       sessionStorage.removeItem('hussayni_just_updated');
-      triggerToast(`Updated to version ${APP_VERSION}`);
+      triggerToast(t('Updated to version {version}', { version: APP_VERSION }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -932,7 +940,7 @@ export default function App() {
 
     if (overdue) {
       sessionStorage.setItem('hussayni_backup_reminder_shown', '1');
-      triggerToast("You haven't backed up in a while - back up your Library from Settings.");
+      triggerToast(t("You haven't backed up in a while - back up your Library from Settings."));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedPoems.length]);
@@ -940,8 +948,8 @@ export default function App() {
   // Create a brand new file
   const handleNew = () => {
     setConfirmConfig({
-      title: "Create New Document?",
-      message: "Your current unsaved work will be backed up to your history list.\nCreate a new file?",
+      title: t("Create New Document?"),
+      message: t("Your current unsaved work will be backed up to your history list.\nCreate a new file?"),
       onConfirm: () => {
         setDocName('Poem_Name');
         setCode('');
@@ -955,7 +963,7 @@ export default function App() {
         if (textareaRef.current) {
           textareaRef.current.focus();
         }
-        triggerToast("Created new document");
+        triggerToast(t("Created new document"));
       }
     });
   };
@@ -976,7 +984,7 @@ export default function App() {
         const cleanedName = file.name.replace(/\.txt$/i, '').replace(/^main_hussayni_/, '');
         setDocName(cleanedName || 'Imported Document');
         setCode(content);
-        triggerToast("Imported successfully");
+        triggerToast(t("Imported successfully"));
       }
     };
     reader.readAsText(file);
@@ -998,7 +1006,7 @@ export default function App() {
       : `${baseName}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    triggerToast("Saved source file");
+    triggerToast(t("Saved source file"));
   };
 
   // Open the browser print dialog for the current document, titled so "Save as PDF" suggests
@@ -1022,7 +1030,7 @@ export default function App() {
   // Trigger browser vector printing (PDF Export)
   const handleLaunchPrint = () => {
     if (preferences.outputMode === 'H') {
-      triggerToast("PDF Print is disabled in Header Mode (use PNG/JPG slide export)");
+      triggerToast(t("PDF Print is disabled in Header Mode (use PNG/JPG slide export)"));
       return;
     }
     setShowExportModal(false);
@@ -1059,9 +1067,9 @@ export default function App() {
         : `${baseName}.docx`;
       a.click();
       URL.revokeObjectURL(url);
-      triggerToast("Word document (.docx) compiled successfully!");
+      triggerToast(t("Word document (.docx) compiled successfully!"));
     } catch (e) {
-      alert("Failed to generate DOCX file. Ensure all contents are formatted correctly.");
+      alert(t("Failed to generate DOCX file. Ensure all contents are formatted correctly."));
     } finally {
       setIsGeneratingDocx(false);
       setShowExportModal(false);
@@ -1070,7 +1078,7 @@ export default function App() {
 
   // Clear all application cache and restore factory preferences
   const handleClearAllData = () => {
-    if (window.confirm("CRITICAL WARNING: This will permanently wipe your document history, active editor buffer, and customized font ranges. Continue?")) {
+    if (window.confirm(t("CRITICAL WARNING: This will permanently wipe your document history, active editor buffer, and customized font ranges. Continue?"))) {
       localStorage.clear();
       getDb().then(async (db) => {
         const all = await db.poems.find().exec();
@@ -1084,7 +1092,7 @@ export default function App() {
       setPoetNameText('');
       setPreferences(DEFAULT_PREFERENCES);
       setShowSettings(false);
-      triggerToast("Application data reset successfully!");
+      triggerToast(t("Application data reset successfully!"));
     }
   };
 
@@ -1154,11 +1162,11 @@ export default function App() {
   const handleClearText = () => {
     if (!code.trim()) return;
     setConfirmConfig({
-      title: "Clear Editor",
-      message: "Are you sure you want to clear all text in the editor?",
+      title: t("Clear Editor"),
+      message: t("Are you sure you want to clear all text in the editor?"),
       onConfirm: () => {
         setCode('');
-        triggerToast("Editor cleared successfully");
+        triggerToast(t("Editor cleared successfully"));
       }
     });
   };
@@ -1191,7 +1199,7 @@ export default function App() {
     a.click();
     URL.revokeObjectURL(url);
     setPreferences(p => ({ ...p, lastBackupAt: new Date().toISOString() }));
-    triggerToast("Settings & Library exported!");
+    triggerToast(t("Settings & Library exported!"));
   };
 
   // Import Application Settings file (.json)
@@ -1249,10 +1257,10 @@ export default function App() {
         setOccasion(parsed.activeOccasion);
         setPerson(parsed.activePerson);
         setEventName(parsed.activeEventName);
-        triggerToast("Settings & Library imported successfully!");
+        triggerToast(t("Settings & Library imported successfully!"));
         setShowSettings(false);
       } catch (err) {
-        alert("Invalid backup configuration file. Please ensure it is a valid Hussayni settings backup JSON.");
+        alert(t("Invalid backup configuration file. Please ensure it is a valid Hussayni settings backup JSON."));
       }
     };
     reader.readAsText(file);
@@ -1411,7 +1419,7 @@ export default function App() {
                   activeTab === 'editor' ? 'text-slate-950 font-black' : 'text-slate-300 hover:text-white'
                 }`}>
                   <FileText size={13} />
-                  <span>Editor</span>
+                  <span>{t('Editor')}</span>
                   {errors.filter(e => e.severity === 'error').length > 0 && (
                     <span className="bg-rose-500 text-white text-[8px] font-black px-1 rounded-full min-w-[14px] text-center">
                       {errors.filter(e => e.severity === 'error').length}
@@ -1435,7 +1443,7 @@ export default function App() {
                   activeTab === 'preview' ? 'text-slate-950 font-black' : 'text-slate-300 hover:text-white'
                 }`}>
                   <BookOpen size={13} />
-                  <span>Preview</span>
+                  <span>{t('Preview')}</span>
                 </span>
               </button>
             </motion.div>
@@ -1493,7 +1501,7 @@ export default function App() {
             className={`hidden lg:flex w-2.5 hover:w-3 bg-slate-800/30 hover:bg-emerald-500/80 active:bg-emerald-500 cursor-col-resize shrink-0 transition-all duration-150 items-center justify-center group select-none z-30 border-r border-slate-700/50 ${
               isResizing ? 'bg-emerald-500 w-3' : ''
             }`}
-            title="Drag to adjust editor width (Minimum: 450px)"
+            title={t("Drag to adjust editor width (Minimum: 450px)")}
           >
             <div className="w-0.5 h-10 bg-slate-500 group-hover:bg-white rounded-full transition-colors"></div>
           </div>
@@ -1556,12 +1564,12 @@ export default function App() {
             ) : isPaginating && pages.length === 0 ? (
               <div className="m-auto text-center text-slate-400 flex flex-col items-center gap-3 select-none">
                 <Loader2 size={32} className="animate-spin text-emerald-500" />
-                <p className="text-xs">Recalculating layout using real DOM vectors...</p>
+                <p className="text-xs">{t('Recalculating layout using real DOM vectors...')}</p>
               </div>
             ) : pages.length === 0 ? (
               <div className="m-auto text-center text-slate-400 max-w-sm flex flex-col items-center gap-3 select-none">
                 <AlertCircle size={44} className="text-slate-300 stroke-1" />
-                <p className="text-xs">Enter valid Hussayni Arabic markup on the left editor panel to typeset live pages.</p>
+                <p className="text-xs">{t('Enter valid Hussayni Arabic markup on the left editor panel to typeset live pages.')}</p>
               </div>
             ) : (
               <DocumentRenderer 
@@ -1586,7 +1594,7 @@ export default function App() {
           {isPaginating && (
             <div className="hidden sm:flex fixed top-16 right-6 z-40 bg-slate-900 text-white px-3 py-1.5 rounded-full shadow-lg items-center gap-2 text-[11px] font-medium border border-slate-700 select-none print:hidden">
               <Loader2 size={12} className="animate-spin text-emerald-400" />
-              <span>Compiling Layout...</span>
+              <span>{t('Compiling Layout...')}</span>
             </div>
           )}
         </section>

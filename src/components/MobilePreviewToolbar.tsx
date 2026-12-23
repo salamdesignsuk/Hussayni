@@ -12,6 +12,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { UserPreferences } from '../utils/documentModel';
 import { getPreviewFitZoom } from '../utils/fitZoom';
+import { t } from '../i18n';
 
 export type ActivePopup = 'none' | 'minSize' | 'size' | 'spacing' | 'zoom';
 
@@ -176,7 +177,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
                 if (activePopup === 'zoom') handleZoomChange(-1);
               }}
               className={`w-8 h-8 rounded-full ${themeClasses.pillBtn} active:scale-90 active:bg-emerald-500 active:text-slate-950 flex items-center justify-center transition-all cursor-pointer`}
-              title="Decrease"
+              title={t('Decrease')}
             >
               <Minus size={15} />
             </button>
@@ -184,7 +185,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
             <div
               className={`px-1 min-w-[64px] h-8 flex items-center justify-center text-center overflow-hidden ${activePopup === 'zoom' ? 'cursor-pointer rounded-full active:scale-95 transition-transform' : ''}`}
               {...(activePopup === 'zoom'
-                ? { role: 'button', tabIndex: 0, title: 'Fit to screen', onClick: handleZoomFit }
+                ? { role: 'button', tabIndex: 0, title: t('Fit to screen'), onClick: handleZoomFit }
                 : {})}
             >
               <AnimatePresence mode="wait">
@@ -213,7 +214,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
                 if (activePopup === 'zoom') handleZoomChange(1);
               }}
               className={`w-8 h-8 rounded-full ${themeClasses.pillBtn} active:scale-90 active:bg-emerald-500 active:text-slate-950 flex items-center justify-center transition-all cursor-pointer`}
-              title="Increase"
+              title={t('Increase')}
             >
               <Plus size={15} />
             </button>
@@ -233,7 +234,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
               type="button"
               onClick={() => togglePopup('minSize')}
               className={`relative h-8 px-2.5 rounded-xl flex items-center justify-center gap-1 ${themeClasses.btnBg} transition-all cursor-pointer shadow-sm overflow-hidden`}
-              title="Min Paragraph Text Size"
+              title={t('Min Paragraph Font Size')}
             >
               <AnimatePresence>
                 {activePopup === 'minSize' && (
@@ -259,7 +260,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
             type="button"
             onClick={() => togglePopup('size')}
             className={`relative h-8 px-3 rounded-xl flex items-center justify-center gap-1.5 ${themeClasses.btnBg} transition-all cursor-pointer shadow-sm overflow-hidden`}
-            title="Max Text Size"
+            title={isHeaderMode ? t('Header Font Size') : t('Max Paragraph Font Size')}
           >
             <AnimatePresence>
               {activePopup === 'size' && (
@@ -286,7 +287,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
             type="button"
             onClick={() => togglePopup('spacing')}
             className={`relative h-8 px-3 rounded-xl flex items-center justify-center gap-1.5 ${themeClasses.btnBg} transition-all cursor-pointer shadow-sm overflow-hidden`}
-            title="Line Spacing"
+            title={t('Line Spacing')}
           >
             <AnimatePresence>
               {activePopup === 'spacing' && (
@@ -313,7 +314,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
             type="button"
             onClick={() => togglePopup('zoom')}
             className={`relative h-8 px-3 rounded-xl flex items-center justify-center gap-1.5 ${themeClasses.btnBg} transition-all cursor-pointer shadow-sm overflow-hidden`}
-            title="Zoom"
+            title={t('Zoom')}
           >
             <AnimatePresence>
               {activePopup === 'zoom' && (
@@ -343,17 +344,17 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
               type="button"
               onClick={handleToggleTheme}
               className={`h-8 px-2.5 ${themeClasses.btnBg} active:scale-95 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm`}
-              title="Toggle Light / Dark Theme"
+              title={t('Toggle Light / Dark Theme')}
             >
               {isDarkTheme ? (
                 <>
                   <Moon size={14} className="text-amber-400" />
-                  <span className="text-[11px] font-bold">Dark</span>
+                  <span className="text-[11px] font-bold">{t('Dark')}</span>
                 </>
               ) : (
                 <>
                   <Sun size={14} className="text-amber-400" />
-                  <span className="text-[11px] font-bold">Light</span>
+                  <span className="text-[11px] font-bold">{t('Light')}</span>
                 </>
               )}
             </button>
@@ -364,7 +365,7 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
             type="button"
             onClick={() => setPreferences(p => ({ ...p, outputMode: p.outputMode === 'H' ? 'P' : 'H' }))}
             className={`h-8 px-2.5 ${themeClasses.btnBg} active:scale-95 text-slate-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-sm`}
-            title="Toggle Header Mode vs Full Poem Mode"
+            title={t('Toggle Header Mode vs Full Poem Mode')}
           >
             {isHeaderMode ? (
               <>

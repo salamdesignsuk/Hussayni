@@ -1,4 +1,6 @@
 import { RecentDocument } from './documentModel';
+import { t } from '../i18n';
+import { personLabel } from './persons';
 
 // Filter value meaning "no filter", and the value matching poems that have no value set.
 export const ALL = 'all';
@@ -16,14 +18,12 @@ export const EMPTY_FILTERS: LibraryFilters = { occasion: ALL, person: ALL, year:
 export type FilterKey = keyof LibraryFilters;
 export type GroupBy = 'none' | FilterKey;
 
-export const OCCASION_LABELS: Record<string, string> = { birth: 'Birth', martyrdom: 'Martyrdom' };
+/** "Birth" / "Martyrdom" in the UI language (ولادة / استشهاد). */
+export const occasionLabel = (occasion: string | undefined): string =>
+  occasion === 'birth' ? t('Birth') : occasion === 'martyrdom' ? t('Martyrdom') : '';
 
-const NONE_LABELS: Record<FilterKey, string> = {
-  occasion: 'No occasion',
-  person: 'No person',
-  year: 'No year',
-  poet: 'No poet',
-};
+const noneLabel = (key: FilterKey): string =>
+  ({ occasion: t('No occasion'), person: t('No person'), year: t('No year'), poet: t('No poet') })[key];
 
 /** The (trimmed) value a poem has for a filter field, or '' if unset. */
 export const getPoemValue = (poem: RecentDocument, key: FilterKey): string => {
@@ -36,8 +36,10 @@ export const getPoemValue = (poem: RecentDocument, key: FilterKey): string => {
 };
 
 export const labelFor = (key: FilterKey, value: string): string => {
-  if (!value) return NONE_LABELS[key];
-  return key === 'occasion' ? (OCCASION_LABELS[value] || value) : value;
+  if (!value) return noneLabel(key);
+  if (key === 'occasion') return occasionLabel(value) || value;
+  if (key === 'person') return personLabel(value);
+  return value;
 };
 
 // Years newest first (numerically), occasions in a fixed order, names alphabetically (Arabic-aware).
@@ -75,7 +77,7 @@ export const getFilterOptions = (poems: RecentDocument[], key: FilterKey): Filte
     .map(v => ({ value: v, label: labelFor(key, v), count: counts.get(v) || 0 }));
   // Only offer "No …" alongside real values - on its own it filters nothing out.
   if (noneCount > 0 && options.length > 0) {
-    options.push({ value: NONE, label: NONE_LABELS[key], count: noneCount });
+    options.push({ value: NONE, label: noneLabel(key), count: noneCount });
   }
   return options;
 };

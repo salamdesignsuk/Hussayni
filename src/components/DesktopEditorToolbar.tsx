@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { tagButtonColor, colorToggleTitle } from './tagColors';
 import { getSeparator, SeparatorStyle } from '../utils/separators';
+import { t } from '../i18n';
 
 interface DesktopEditorToolbarProps {
   onInsertTag: (prefix: string) => void;
@@ -44,7 +45,7 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
             type="button"
             onClick={() => onInsertTag(tag)}
             className={`${tagBtn} ${tagButtonColor(tag, colorCoding)}`}
-            title={`Insert (${tag})`}
+            title={t('Insert ({tag})', { tag })}
           >
             {tag}
           </button>
@@ -55,7 +56,7 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
           type="button"
           onClick={onInsertSeparator}
           className={`${tagBtn} text-slate-300`}
-          title={`Insert line (${getSeparator(separatorStyle)})`}
+          title={t('Insert line ({line})', { line: getSeparator(separatorStyle) })}
         >
           L
         </button>
@@ -83,7 +84,7 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
           type="button"
           onClick={onUndo}
           className="w-8 h-8 flex items-center justify-center bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-300 rounded-xl border border-slate-700/60 transition-all cursor-pointer"
-          title="Undo"
+          title={t('Undo')}
         >
           <Undo2 size={15} />
         </button>
@@ -92,7 +93,7 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
           type="button"
           onClick={onRedo}
           className="w-8 h-8 flex items-center justify-center bg-slate-800/80 hover:bg-slate-700 active:scale-95 text-slate-300 rounded-xl border border-slate-700/60 transition-all cursor-pointer"
-          title="Redo"
+          title={t('Redo')}
         >
           <Redo2 size={15} />
         </button>
@@ -101,7 +102,7 @@ export const DesktopEditorToolbar: React.FC<DesktopEditorToolbarProps> = ({
           type="button"
           onClick={onClear}
           className="w-8 h-8 flex items-center justify-center bg-slate-800/80 hover:bg-rose-950 hover:text-rose-400 active:scale-95 text-slate-400 rounded-xl border border-slate-700/60 transition-all cursor-pointer"
-          title="Clear Editor"
+          title={t('Clear Editor')}
         >
           <Trash2 size={15} />
         </button>

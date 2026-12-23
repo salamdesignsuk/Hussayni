@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { tagButtonColor, colorToggleTitle } from './tagColors';
 import { getSeparator, SeparatorStyle } from '../utils/separators';
+import { t } from '../i18n';
 
 interface MobileBottomToolbarProps {
   onInsertTag: (prefix: string) => void;
@@ -142,7 +143,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
           onMouseDown={(e) => handleInsert(e, 'H')}
           onTouchStart={(e) => handleInsert(e, 'H')}
           className={`w-8 h-8 ${btnSurface} active:scale-95 ${tagButtonColor('H', colorCoding)} rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0`}
-          title="Insert (H)"
+          title={t('Insert ({tag})', { tag: 'H' })}
         >
           H
         </button>
@@ -152,7 +153,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
           onMouseDown={(e) => handleInsert(e, 'B')}
           onTouchStart={(e) => handleInsert(e, 'B')}
           className={`w-8 h-8 ${btnSurface} active:scale-95 ${tagButtonColor('B', colorCoding)} rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0`}
-          title="Insert (B)"
+          title={t('Insert ({tag})', { tag: 'B' })}
         >
           B
         </button>
@@ -162,7 +163,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
           onMouseDown={(e) => handleInsert(e, 'F')}
           onTouchStart={(e) => handleInsert(e, 'F')}
           className={`w-8 h-8 ${btnSurface} active:scale-95 ${tagButtonColor('F', colorCoding)} rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0`}
-          title="Insert (F)"
+          title={t('Insert ({tag})', { tag: 'F' })}
         >
           F
         </button>
@@ -173,7 +174,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
           onMouseDown={(e) => handleInsert(e, 'L')}
           onTouchStart={(e) => handleInsert(e, 'L')}
           className={`w-8 h-8 ${btnSurface} active:scale-95 text-slate-300 rounded-xl text-xs font-black flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0`}
-          title={`Insert line (${getSeparator(separatorStyle)})`}
+          title={t('Insert line ({line})', { line: getSeparator(separatorStyle) })}
         >
           L
         </button>
@@ -203,7 +204,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
           onMouseDown={handleUndo}
           onTouchStart={handleUndo}
           className={`w-8 h-8 flex items-center justify-center ${themeClasses.btnBg} active:scale-95 text-slate-300 rounded-xl transition-all cursor-pointer`}
-          title="Undo"
+          title={t('Undo')}
         >
           <Undo2 size={16} />
         </button>
@@ -213,7 +214,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
           onMouseDown={handleRedo}
           onTouchStart={handleRedo}
           className={`w-8 h-8 flex items-center justify-center ${themeClasses.btnBg} active:scale-95 text-slate-300 rounded-xl transition-all cursor-pointer`}
-          title="Redo"
+          title={t('Redo')}
         >
           <Redo2 size={16} />
         </button>
@@ -222,7 +223,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
           type="button"
           onClick={onClear}
           className={`w-8 h-8 flex items-center justify-center ${themeClasses.btnBg} hover:bg-rose-950 hover:text-rose-400 active:bg-rose-950 active:text-rose-400 active:scale-95 text-slate-400 rounded-xl transition-all cursor-pointer`}
-          title="Clear Editor"
+          title={t('Clear Editor')}
         >
           <Trash2 size={16} />
         </button>
@@ -235,7 +236,7 @@ export const MobileBottomToolbar: React.FC<MobileBottomToolbarProps> = ({
         type="button"
         onClick={onOpenMore}
         className="w-8 h-8 flex items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl transition-all cursor-pointer shadow-md active:scale-95 shrink-0"
-        title="More settings and page footers"
+        title={t('Footer Settings')}
       >
         <MoreHorizontal size={18} />
       </button>

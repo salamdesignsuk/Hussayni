@@ -1,5 +1,6 @@
 import React from 'react';
 import { HIJRI_MONTHS, cleanDayInput } from '../utils/hijriDate';
+import { t, getLanguage } from '../i18n';
 
 interface DateFieldsProps {
   /** Day digits, e.g. "10" or "29/30". */
@@ -21,33 +22,33 @@ export const DateFields: React.FC<DateFieldsProps> = ({ day, onChangeDay, month,
   return (
     <div className="flex items-start gap-2">
       <div className="w-20 shrink-0">
-        <label className="text-[11px] font-bold text-slate-400 mb-1 block">Day</label>
+        <label className="text-[11px] font-bold text-slate-400 mb-1 block">{t('Day')}</label>
         <input
           value={day || ''}
           onChange={(e) => onChangeDay(cleanDayInput(e.target.value) || undefined)}
           inputMode="numeric"
-          aria-label="Day"
+          aria-label={t('Day')}
           placeholder="10"
           className={`${fieldClass} border-slate-700 focus:border-emerald-500 w-full text-center tabular-nums`}
         />
       </div>
       <div className="flex-1 min-w-0">
         <label className="text-[11px] font-bold text-slate-400 mb-1 block">
-          Month
+          {t('Month')}
           {monthRequired
-            ? monthMissing && <span className="text-rose-400"> (missing)</span>
-            : ' (optional)'}
+            ? monthMissing && <span className="text-rose-400"> {t('(missing)')}</span>
+            : ` ${t('(optional)')}`}
         </label>
         <select
           value={month || 0}
           onChange={(e) => onChangeMonth(Number(e.target.value) || undefined)}
-          aria-label="Month"
+          aria-label={t('Month')}
           className={`${fieldClass} w-full ${monthMissing ? 'border-rose-500 focus:border-rose-400' : 'border-slate-700 focus:border-emerald-500'}`}
         >
           <option value={0}>—</option>
           {HIJRI_MONTHS.map((m, i) => (
             <option key={m.label} value={i + 1}>
-              {m.label} - {m.arabic}
+              {getLanguage() === 'ar' ? m.arabic : `${m.label} - ${m.arabic}`}
             </option>
           ))}
         </select>

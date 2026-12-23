@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { t } from '../i18n';
 
 interface AppIconButtonProps {
   showLibrary: boolean;
@@ -33,7 +34,7 @@ export const AppIconButton: React.FC<AppIconButtonProps> = ({
             ? 'shadow-md shadow-amber-500/20'
             : 'shadow-md shadow-emerald-600/20'
         }`}
-        title={showLibrary ? 'Back to editor' : 'Open Hussayni Library'}
+        title={showLibrary ? t('Back to editor') : t('Open Hussayni Library')}
       >
         H
       </motion.button>

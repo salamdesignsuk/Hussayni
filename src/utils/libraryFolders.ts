@@ -2,6 +2,7 @@
 import { RecentDocument } from './documentModel';
 import { FilterKey, getPoemValue, labelFor } from './libraryFilters';
 import { monthLabel } from './hijriDate';
+import { t } from '../i18n';
 
 export type FolderBy = 'none' | 'year-month' | 'year-occasion-person';
 
@@ -26,7 +27,7 @@ const valueAt = (poem: RecentDocument, level: FolderLevel): string => {
 };
 
 const labelAt = (level: FolderLevel, value: string): string => {
-  if (level === 'month') return value ? monthLabel(Number(value)) : 'No month';
+  if (level === 'month') return value ? monthLabel(Number(value)) : t('No month');
   return labelFor(level, value);
 };
 

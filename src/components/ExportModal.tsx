@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Save, Printer, Loader2, Download, FileText, Calendar, Image } from 'lucide-react';
 import { UserPreferences } from '../utils/documentModel';
 import { exportAllHeaderImages } from '../utils/imageExporter';
+import { t } from '../i18n';
 
 interface ExportModalProps {
   showExportModal: boolean;
@@ -57,11 +58,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <Download size={18} />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold tracking-tight">Export</h3>
+                  <h3 className="text-base font-extrabold tracking-tight">{t('Export')}</h3>
                 </div>
               </div>
               <button 
                 onClick={() => setShowExportModal(false)}
+                aria-label={t('Close')}
                 className="text-slate-400 hover:text-white transition-colors cursor-pointer text-lg font-medium p-1"
               >
                 ✕
@@ -78,8 +80,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     <Calendar size={16} />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-800">File name date &amp; time stamp</h4>
-                    <p className="text-[10px] text-slate-500">e.g., filename_2026-07-21_05-05.docx</p>
+                    <h4 className="text-xs font-bold text-slate-800">{t('File name date & time stamp')}</h4>
+                    <p className="text-[10px] text-slate-500">{t('e.g., filename_2026-07-21_05-05.docx')}</p>
                   </div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer select-none">
@@ -100,16 +102,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     <Printer size={18} />
                   </div>
                   <div className="flex-grow min-w-0">
-                    <h4 className="font-extrabold text-sm text-slate-900">PDF Document</h4>
+                    <h4 className="font-extrabold text-sm text-slate-900">{t('PDF Document')}</h4>
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Please set correct print settings
+                      {t('Please set correct print settings')}
                     </p>
                     <button
                       onClick={handleLaunchPrint}
                       className="mt-3 bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
                     >
                       <Printer size={12} />
-                      <span>PDF Print</span>
+                      <span>{t('PDF Print')}</span>
                     </button>
                   </div>
                 </div>
@@ -122,7 +124,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     <FileText size={18} />
                   </div>
                   <div className="flex-grow min-w-0">
-                    <h4 className="font-extrabold text-sm text-slate-900">Microsoft Word Document</h4>
+                    <h4 className="font-extrabold text-sm text-slate-900">{t('Microsoft Word Document')}</h4>
                     <button
                       onClick={handleLaunchDocx}
                       disabled={isGeneratingDocx}
@@ -134,7 +136,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                         <Download size={12} className="shrink-0" />
                       )}
                       <span className="truncate font-mono font-bold block min-w-0 max-w-[150px] min-[400px]:max-w-[200px] sm:max-w-[340px]">
-                        {isGeneratingDocx ? "Compiling XML..." : (docName ? (docName.toLowerCase().endsWith('.docx') ? docName : `${docName}.docx`) : 'document.docx')}
+                        {isGeneratingDocx ? t('Compiling XML...') : (docName ? (docName.toLowerCase().endsWith('.docx') ? docName : `${docName}.docx`) : 'document.docx')}
                       </span>
                     </button>
                   </div>
@@ -149,7 +151,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 </div>
                 <div className="flex-grow min-w-0">
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-extrabold text-sm text-slate-900">Header Only</h4>
+                    <h4 className="font-extrabold text-sm text-slate-900">{t('Header Only')}</h4>
                     <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                       1920 × 1080
                     </span>
@@ -201,7 +203,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <Save size={18} />
                 </div>
                 <div className="flex-grow min-w-0">
-                  <h4 className="font-extrabold text-sm text-slate-900">Source Markup</h4>
+                  <h4 className="font-extrabold text-sm text-slate-900">{t('Source Markup')}</h4>
                   <button
                     onClick={() => {
                       handleSaveSource();

@@ -11,6 +11,7 @@ import {
   getFilterOptions,
   isFilterActive,
 } from '../utils/libraryFilters';
+import { t } from '../i18n';
 
 export type LibraryViewMode = 'list' | 'cards';
 
@@ -88,8 +89,8 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   onChangeViewMode,
 }) => {
   const anyActive = isFilterActive(filters);
-  const groupLabel = GROUP_BY_OPTIONS.find(o => o.value === groupBy)?.label ?? 'None';
-  const folderLabel = FOLDER_BY_OPTIONS.find(o => o.value === folderBy)?.label ?? 'Folders';
+  const groupLabel = t(GROUP_BY_OPTIONS.find(o => o.value === groupBy)?.label ?? 'None');
+  const folderLabel = t(FOLDER_BY_OPTIONS.find(o => o.value === folderBy)?.label ?? 'Folders');
 
   return (
     <div className="flex items-center gap-2 px-3 sm:px-4 py-2.5 border-b border-slate-200 bg-slate-50/80 select-none">
@@ -98,7 +99,8 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           pushed right. */}
       <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:pr-0 sm:[mask-image:none] sm:overflow-visible sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* Filters - each hidden when no poem in this tab has a value for it */}
-        {FILTERS.map(({ key, label, icon }) => {
+        {FILTERS.map(({ key, label: labelEn, icon }) => {
+          const label = t(labelEn);
           const options = getFilterOptions(poems, key);
           // Keep an active filter visible even if its options vanished, so it can be cleared.
           if (options.length === 0 && filters[key] === ALL) return null;
@@ -107,14 +109,14 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           return (
             <ChipSelect
               key={key}
-              ariaLabel={`Filter by ${label.toLowerCase()}`}
+              ariaLabel={t('Filter by {name}', { name: label })}
               icon={icon}
               text={active ? chosen : label}
               active={active}
               value={filters[key]}
               onChange={(v) => onChangeFilters({ ...filters, [key]: v })}
             >
-              <option value={ALL}>{label}: All</option>
+              <option value={ALL}>{t('{name}: All', { name: label })}</option>
               {options.map(o => (
                 <option key={o.value} value={o.value}>
                   {o.label} ({o.count})
@@ -128,12 +130,12 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           <button
             type="button"
             onClick={() => onChangeFilters({ occasion: ALL, person: ALL, year: ALL, poet: ALL })}
-            title="Clear filters"
-            aria-label="Clear filters"
+            title={t('Clear filters')}
+            aria-label={t('Clear filters')}
             className="h-8 w-8 sm:w-auto shrink-0 sm:px-2.5 rounded-full text-xs font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center gap-1 cursor-pointer transition-colors"
           >
             <X size={14} className="sm:w-3 sm:h-3" />
-            <span className="hidden sm:inline">Clear</span>
+            <span className="hidden sm:inline">{t('Clear')}</span>
           </button>
         )}
 
@@ -141,34 +143,34 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
 
         <div className="shrink-0 sm:ml-auto flex items-center gap-2">
           <ChipSelect
-            ariaLabel="Folders"
+            ariaLabel={t('Folders')}
             icon={Folder}
-            text={folderBy === 'none' ? 'Folders' : folderLabel}
+            text={folderBy === 'none' ? t('Folders') : folderLabel}
             active={folderBy !== 'none'}
             value={folderBy}
             onChange={(v) => onChangeFolderBy(v as FolderBy)}
           >
             {FOLDER_BY_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.value === 'none' ? 'No folders' : o.label}</option>
+              <option key={o.value} value={o.value}>{o.value === 'none' ? t('No folders') : t(o.label)}</option>
             ))}
           </ChipSelect>
           <ChipSelect
-            ariaLabel="Group by"
+            ariaLabel={t('Group by')}
             icon={Layers}
-            text={groupBy === 'none' ? 'Group' : `Group: ${groupLabel}`}
+            text={groupBy === 'none' ? t('Group') : t('Group: {name}', { name: groupLabel })}
             active={groupBy !== 'none'}
             value={groupBy}
             onChange={(v) => onChangeGroupBy(v as GroupBy)}
           >
             {GROUP_BY_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+              <option key={o.value} value={o.value}>{t(o.label)}</option>
             ))}
           </ChipSelect>
         </div>
       </div>
 
       {/* View mode - always visible, outside the scrolling row */}
-      <div className="shrink-0 flex items-center bg-white border border-slate-200 rounded-lg p-0.5" role="group" aria-label="View mode">
+      <div className="shrink-0 flex items-center bg-white border border-slate-200 rounded-lg p-0.5" role="group" aria-label={t('View mode')}>
         {([
           { mode: 'list', icon: List, title: 'List view' },
           { mode: 'cards', icon: LayoutGrid, title: 'Card view' },
@@ -177,7 +179,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             key={mode}
             type="button"
             onClick={() => onChangeViewMode(mode)}
-            title={title}
+            title={t(title)}
             aria-pressed={viewMode === mode}
             className={`w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-colors ${
               viewMode === mode ? 'bg-emerald-500 text-white' : 'text-slate-400 hover:text-slate-700'
