@@ -3,7 +3,7 @@ import { X, ExternalLink, Download, ChevronDown, Minus, Plus, Feather, Calendar,
 import { ParsedPage, RecentDocument, UserPreferences } from '../utils/documentModel';
 import { OCCASION_LABELS } from '../utils/libraryFilters';
 import { motion } from 'motion/react';
-import { A4Page } from '../utils/renderer';
+import { A4Page, useScaledHeight } from '../utils/renderer';
 import { footerLeftText, formatDayMonth } from '../utils/hijriDate';
 import { eventLabel } from '../utils/persons';
 
@@ -61,6 +61,7 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
   const [showExportMenu, setShowExportMenu] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(100);
+  const scaled = useScaledHeight<HTMLDivElement>(zoom);
 
   // Close the Export dropdown on any click/tap outside it, or on Escape.
   useEffect(() => {
@@ -182,10 +183,12 @@ export const PoemPreviewScreen: React.FC<PoemPreviewScreenProps> = ({
       {renderMeta('flex sm:hidden flex-wrap gap-y-1 px-4 py-1.5 bg-slate-900 border-t border-slate-800 print:hidden')}
 
       {/* Read-only page preview, reusing the same A4Page/print CSS as the live editor */}
-      <div ref={containerRef} className="flex-1 overflow-auto py-6 print:p-0 print:overflow-visible">
+      {/* pb-20: just enough room below the last page to scroll it clear of the floating zoom pill. */}
+      <div ref={containerRef} className="flex-1 overflow-auto pt-6 pb-20 print:p-0 print:overflow-visible">
         <div
-          className="flex flex-col items-center gap-6 print:gap-0"
-          style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}
+          ref={scaled.ref}
+          className="flex flex-col items-center gap-6 print:gap-0 print:mb-0!"
+          style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', marginBottom: scaled.marginBottom }}
         >
           {pages.map((page) => (
             <A4Page

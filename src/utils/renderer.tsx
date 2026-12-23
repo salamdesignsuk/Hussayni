@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { ParsedPage } from './documentModel';
 import { exportSingleHeaderImage } from './imageExporter';
@@ -254,6 +254,28 @@ export const A4Page: React.FC<A4PageProps> = ({
   );
 };
 
+/**
+ * A CSS `scale()` shrinks how pages look but not the space they take up, so at 45% zoom the
+ * scroll area still ran on for the full-size height - a long empty scroll below the last page.
+ * Returns a ref for the scaled element and the bottom margin (negative when zoomed out) that
+ * makes its layout height match its scaled height. offsetHeight ignores transforms, so it is the
+ * natural height.
+ */
+export function useScaledHeight<T extends HTMLElement>(zoom: number) {
+  const ref = useRef<T>(null);
+  const [naturalHeight, setNaturalHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setNaturalHeight(el.offsetHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, marginBottom: naturalHeight * (zoom / 100 - 1) };
+}
+
 interface DocumentRendererProps {
   pages: ParsedPage[];
   zoom: number;
@@ -286,6 +308,7 @@ export const DocumentRenderer: React.FC<DocumentRendererProps> = ({
   onSourceClick,
   colorCoded = false
 }) => {
+  const scaled = useScaledHeight<HTMLDivElement>(zoom);
   const handleClick = onSourceClick
     ? (e: React.MouseEvent<HTMLDivElement>) => {
         // Don't hijack a click that finished selecting text to copy.
@@ -304,6 +327,7 @@ export const DocumentRenderer: React.FC<DocumentRendererProps> = ({
   return (
     <div
       id="print-container"
+      ref={scaled.ref}
       onClick={handleClick}
       className={`flex flex-col items-center gap-6 print:gap-0 ${onSourceClick ? 'source-linked' : ''} ${onSourceClick && colorCoded ? 'color-coded' : ''}`}
       style={{
@@ -313,7 +337,8 @@ export const DocumentRenderer: React.FC<DocumentRendererProps> = ({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        marginBottom: `${(zoom / 100) * 100}px`
+        // Layout height = scaled height (see useScaledHeight); the pane's padding adds the gap.
+        marginBottom: `${scaled.marginBottom}px`
       }}
     >
       {pages.map((page) => (

@@ -33,21 +33,11 @@ export const MobilePreviewToolbar: React.FC<MobilePreviewToolbarProps> = ({
   };
 
   const isHeaderMode = preferences.outputMode === 'H';
-  const isDarkTheme = isHeaderMode 
-    ? preferences.headerTheme !== 'light'
-    : (preferences.theme === 'dark' || preferences.theme === 'slate');
+  const isDarkTheme = preferences.headerTheme !== 'light';
 
-  // Toggle Theme (Light / Dark)
+  // Toggle the H slides' Light / Dark theme (the button only shows in H mode).
   const handleToggleTheme = () => {
-    setPreferences(p => {
-      if (p.outputMode === 'H') {
-        const nextHeaderTheme = p.headerTheme === 'light' ? 'dark' : 'light';
-        return { ...p, headerTheme: nextHeaderTheme };
-      } else {
-        const nextTheme = (p.theme === 'dark' || p.theme === 'slate') ? 'classic' : 'dark';
-        return { ...p, theme: nextTheme };
-      }
-    });
+    setPreferences(p => ({ ...p, headerTheme: p.headerTheme === 'light' ? 'dark' : 'light' }));
   };
 
   // Adjustments via +/-

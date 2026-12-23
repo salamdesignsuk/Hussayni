@@ -13,7 +13,6 @@ import {
   Copy,
   ChevronDown,
   BookOpen,
-  Sun,
   Globe
 } from 'lucide-react';
 import { UserPreferences } from '../utils/documentModel';
@@ -140,35 +139,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                   >
                     <span>العربية</span>
                   </button>
-                </div>
-              </div>
-
-              {/* SECTION 2: Visual Theme */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs space-y-2.5">
-                <h4 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sun size={13} className="text-amber-500" />
-                  <span>Visual Theme</span>
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'slate', name: 'Slate Gray', color: 'bg-slate-700' },
-                    { id: 'warm', name: 'Warm Sepia', color: 'bg-amber-700' },
-                    { id: 'dark', name: 'Cosmic Dark', color: 'bg-slate-950' },
-                    { id: 'classic', name: 'Monochrome', color: 'bg-neutral-400' }
-                  ].map((t) => (
-                    <button
-                      key={t.id}
-                      onClick={() => setPreferences(p => ({ ...p, theme: t.id as any }))}
-                      className={`p-2.5 rounded-xl border flex items-center gap-2 cursor-pointer transition-all ${
-                        preferences.theme === t.id 
-                          ? 'border-emerald-500 bg-emerald-50/20 text-slate-900 font-bold shadow-2xs' 
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50 font-medium'
-                      }`}
-                    >
-                      <span className={`w-3.5 h-3.5 rounded-full ${t.color} shrink-0`}></span>
-                      <span className="text-xs">{t.name}</span>
-                    </button>
-                  ))}
                 </div>
               </div>
 
@@ -472,7 +442,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                   <span className="text-xs font-bold text-slate-800">Error Log</span>
                   <input
                     type="checkbox"
-                    checked={preferences.errorLogEnabled !== false}
+                    checked={preferences.errorLogEnabled === true}
                     onChange={(e) => setPreferences(p => ({ ...p, errorLogEnabled: e.target.checked }))}
                     className="w-4 h-4 text-emerald-600 bg-slate-100 border-slate-300 rounded focus:ring-emerald-500 cursor-pointer"
                   />
@@ -498,7 +468,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 </button>
 
                 {showErrorLog && (
-                  preferences.errorLogEnabled === false ? (
+                  preferences.errorLogEnabled !== true ? (
                     <p className="text-xs text-slate-400">Error logging is off.</p>
                   ) : errorLogEntries.length === 0 ? (
                     <p className="text-xs text-slate-400">No errors recorded.</p>

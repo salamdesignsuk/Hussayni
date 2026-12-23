@@ -112,7 +112,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   lastBackupAt: null,
   backupReminderDays: 5,
   backupReminderEnabled: true,
-  errorLogEnabled: true,
+  errorLogEnabled: false,
   syntaxHighlight: true,
   separatorStyle: 'underscore',
   showFooterMonth: false,

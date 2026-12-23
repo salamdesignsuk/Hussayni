@@ -642,6 +642,14 @@ export default function App() {
     };
   }, [preferences.zoomAutoFit, preferences.outputMode, hasPages, activeTab]);
 
+  // The app theme is no longer selectable (Settings' theme picker was removed): keep it on the
+  // default, also if a backup import or the account's settings bring another one in.
+  useEffect(() => {
+    if (preferences.theme !== DEFAULT_PREFERENCES.theme) {
+      setPreferences(p => ({ ...p, theme: DEFAULT_PREFERENCES.theme }));
+    }
+  }, [preferences.theme]);
+
   // Dynamic theme-color meta tag update for Android PWA / status bar and navigation bar sync
   useEffect(() => {
     let themeColor = '#020617'; // default slate (slate-950)
@@ -663,7 +671,7 @@ export default function App() {
   // error, including one that fails silently on a device we can't remote-debug, be read
   // directly on that device rather than requiring console access.
   useEffect(() => {
-    if (preferences.errorLogEnabled !== false) {
+    if (preferences.errorLogEnabled === true) { // off by default
       startCapturingErrors();
     } else {
       stopCapturingErrors();
@@ -1499,7 +1507,7 @@ export default function App() {
               setActivePreviewPopup('none');
             }
           }}
-          className={`flex-1 ${themeClasses.workspaceBg} p-4 sm:p-6 pb-20 sm:pb-6 ${PREVIEW_SIDE_PADDING} flex-col items-center overflow-y-auto relative scroll-smooth print:p-0 print:bg-white print:overflow-visible print:absolute print:inset-0 print:w-full print:h-auto transition-colors duration-200 ${isMobile && activeTab !== 'preview' ? 'hidden' : 'flex'}`}
+          className={`flex-1 ${themeClasses.workspaceBg} p-4 sm:p-6 pb-[100px] sm:pb-6 ${PREVIEW_SIDE_PADDING} flex-col items-center overflow-y-auto relative scroll-smooth print:p-0 print:bg-white print:overflow-visible print:absolute print:inset-0 print:w-full print:h-auto transition-colors duration-200 ${isMobile && activeTab !== 'preview' ? 'hidden' : 'flex'}`}
         >
           {/* RIGHT SIDE FLOATING BAR FOR PREVIEW SECTION (DESKTOP) */}
           <DesktopPreviewToolbar 

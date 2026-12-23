@@ -312,10 +312,11 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
           <div className="-mr-1.5 -mt-1">{menuFor(doc)}</div>
         </div>
 
-        <p className="text-xs text-slate-600 truncate">
-          {doc.poetName ? <bdi>{doc.poetName}</bdi> : <span className="text-slate-400">No poet</span>}
-          <span className="text-slate-300"> · </span>
+        {/* pl-[9px]: lines the text up with the file icon's glyph (and the chips' text) below it. */}
+        <p className="text-xs text-slate-600 truncate pl-[9px]">
           {doc.year || <span className="text-slate-400">No year</span>}
+          <span className="text-slate-300"> · </span>
+          {doc.poetName ? <bdi>{doc.poetName}</bdi> : <span className="text-slate-400">No poet</span>}
         </p>
 
         {meta.length > 0 && (

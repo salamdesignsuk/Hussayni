@@ -357,7 +357,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                             onChange={(e) => setPoetNameText(e.target.value)}
                             placeholder="Poet name"
                             dir={preferences?.editorRtl ? "rtl" : "ltr"}
-                            className={`w-full ${sheetTheme.input} rounded-xl px-2.5 py-1.5 text-xs sm:text-sm outline-none transition-all select-text ${preferences?.editorRtl ? 'text-right' : 'text-left'}`}
+                            className={`w-full h-10 ${sheetTheme.input} rounded-xl px-2.5 text-xs sm:text-sm outline-none transition-all select-text ${preferences?.editorRtl ? 'text-right' : 'text-left'}`}
                           />
                         </div>
                       </div>
@@ -489,7 +489,8 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                     <Type size={14} className="text-emerald-400 shrink-0" />
                     <span className="font-bold text-xs sm:text-sm truncate">Footer</span>
                   </div>
-                  <div className={`flex items-center ${sheetTheme.controlBg} rounded-lg h-7 overflow-hidden select-none shrink-0`}>
+                  {/* Same round stepper buttons as the year/month controls, at a compact size */}
+                  <div className={`flex items-center gap-0.5 ${sheetTheme.controlBg} rounded-xl h-7 p-0.5 select-none shrink-0`}>
                     <button
                       type="button"
                       onClick={() => {
@@ -497,7 +498,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           setPreferences(p => ({ ...p, footerFontSize: Math.max(10, (p.footerFontSize || 14) - 1) }));
                         }
                       }}
-                      className={`h-full w-7 flex items-center justify-center ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 transition-all cursor-pointer shrink-0 border-r ${sheetTheme.borderAccent}`}
+                      className={`w-6 h-6 rounded-full flex items-center justify-center ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 transition-all cursor-pointer shrink-0`}
                       title="Decrease Footer Size"
                     >
                       <Minus size={11} />
@@ -514,7 +515,7 @@ export const MobileFooterSheet: React.FC<MobileFooterSheetProps> = ({
                           setPreferences(p => ({ ...p, footerFontSize: Math.min(20, (p.footerFontSize || 14) + 1) }));
                         }
                       }}
-                      className={`h-full w-7 flex items-center justify-center ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 transition-all cursor-pointer shrink-0 border-l ${sheetTheme.borderAccent}`}
+                      className={`w-6 h-6 rounded-full flex items-center justify-center ${sheetTheme.controlBtn} hover:text-emerald-400 active:scale-95 transition-all cursor-pointer shrink-0`}
                       title="Increase Footer Size"
                     >
                       <Plus size={11} />
